@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Release Notes",
+  "scope": "local",
   "slug": "release-notes",
   "pkg": "release_notes",
   "cn": "发版说明",
