@@ -1,0 +1,13 @@
+change_key,title,category,impact,compat,status,compat_note,user_text,sources
+C-01,批量筛选后一次导出,feature,all,none,included,,现在可以先筛选，再一次导出全部结果，不用逐页操作。,PR #141
+C-02,修复登录超时后的重复提示,fix,all,none,included,,登录超时后只提示一次，返回登录页即可继续；不会再叠加多条相同提示。,PR #142 / COMMIT f2a9c31
+C-03,移除 v1 导出接口,breaking,api,breaking,included,调用 /api/v1/export 的脚本需改用 /api/v2/reports；旧接口在本版移除。,v1 导出接口已移除。仍在调用 `/api/v1/export` 的脚本需要改用 `/api/v2/reports`。,PR #143
+C-04,配置键 EXPORT_DIR 更名为 REPORT_DIR,breaking,self_hosted,breaking,included,启动前把 .env 中的 EXPORT_DIR 改为 REPORT_DIR；未迁移时启动会给出明确报错。,配置键 `EXPORT_DIR` 更名为 `REPORT_DIR`，启动前请同步修改 `.env`。,PR #144 / COMMIT e4b7d20
+C-05,CSV 日期列统一为 ISO 8601,breaking,all,breaking,included,依赖 DD/MM/YYYY 的下游脚本需改为 YYYY-MM-DD；仅影响导出文件，不改动库内记录。,导出的日期列统一为 `YYYY-MM-DD`；只影响 CSV，不改动已保存记录。,PR #145
+C-06,列表查询增加复合索引,perf,self_hosted,none,included,,大列表查询更快，数据量增长后翻页等待更短。,PR #146
+C-07,补充 Docker 安装说明,docs,self_hosted,none,needs_review,,,PR #147
+C-08,升级 Markdown 渲染依赖,internal,internal,none,included,,,PR #148
+C-09,空表格导出不再报错,fix,all,none,included,,空表格也能正常导出，不再返回 500。,PR #149
+C-10,新增按标签筛选,feature,all,none,included,,改动列表可以按标签筛选，快速找到修复或兼容项。,PR #150
+C-11,更新贡献指南,docs,internal,none,included,,贡献指南补充本地启动和样例数据说明。,PR #151
+C-12,修正时间戳时区显示,fix,all,none,included,,时间戳按本地时区显示，跨时区核对不再差一小时。,PR #152

@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 {% block title %}个人主页 · {{ p.name }}{% endblock %}
 {% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
+<main class="shell narrow" id="main">
+  <header class="page-head"><div><span class="rule">本机身份</span><h1>{{ settings.display_name }}</h1><p class="deck">只有这台机器上的你能打开这份设置；没有账号体系，也不把来源上传到云端。</p></div><a class="btn ghost" href="/app/settings">编辑设置</a></header>
+  <div class="card-grid">
+    <section class="panel"><span class="eyebrow">工作单位</span><h2>{{ settings.unit }}</h2><p class="fine">只用于页面文案，不参与计算。</p></section>
+    <section class="panel"><span class="eyebrow">当前版本</span><h2>{{ p.version }}</h2><p class="fine">本地单机 · 数据留在本机 SQLite。</p></section>
+    <section class="panel"><span class="eyebrow">作者</span><h2>罗之之</h2><p class="fine">Release Notes / 发版台</p></section>
+  </div>
 </main>
 {% endblock %}

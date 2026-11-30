@@ -1,65 +1,36 @@
 {% extends "base.html" %}
-{% block title %}AI 助手 · {{ p.name }}{% endblock %}
+{% block title %}AI 草稿 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">先提取，再核对</span><h1>AI 字段草稿</h1><p class="deck">把一段发布说明或提交清单粘进来，模型只提出字段候选和改动 CSV；不写正式稿，不替你确认兼容性。</p></div>
+    <a class="btn ghost" href="/app/settings/ai">模型设置</a>
+  </header>
 
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
+  {% if error %}<div class="alert" role="alert"><b>{{ error }}</b></div>{% endif %}
+  {% if not ai.configured %}<div class="notice"><b>还没配置模型。</b> 可以先到 <a class="textlink" href="/app/settings/ai">模型设置</a> 保存 Base URL / 模型名 / Key；不配置也能手动导入 CSV。</div>{% endif %}
 
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
+  <div class="assistant-grid">
+    <form class="panel form-panel" method="post" action="/app/assistant">
+      <div class="form-head"><h2>粘贴原始文字</h2><span class="pill">{{ '已配置' if ai.configured else '未配置' }}</span></div>
+      <label class="field"><span>发布说明、提交清单或 PR 摘要</span><textarea name="text" rows="16" placeholder="例如：v0.3.0 计划 12 月 5 日发布……&#10;PR #141 feat: export filtered rows&#10;...">{{ text }}</textarea></label>
+      <div class="form-actions"><button class="btn" type="submit">提取字段候选</button><span class="fine">输出先保存为草稿，再带你回导入页核对。</span></div>
     </form>
-  </article>
-</section>
 
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+    <aside class="panel draft-panel">
+      <div class="panel-head"><span class="eyebrow">候选</span>{% if proposal %}<span class="pill good">{{ proposal.ready and '待核对' or '不完整' }}</span>{% endif %}</div>
+      {% if proposal %}
+        <p class="fine">{{ proposal.summary }}</p>
+        {% for item in proposal.field_proposals %}
+        <div class="proposal"><div class="proposal-head"><b>{{ item.label }}</b><span class="pill">{{ item.status }}</span></div><pre>{{ item.value }}</pre><span class="fine">来源：{{ item.source }}</span></div>
+        {% endfor %}
+        {% if proposal.missing %}<div class="alert soft"><b>仍需人工确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+        {% if draft_id %}<a class="btn" href="/app/import?draft={{ draft_id }}">带入导入页核对</a>{% endif %}
+      {% else %}
+        <div class="empty">提交左侧文字后，这里会显示字段候选和缺口。没有模型配置时，走手动 CSV 导入即可。</div>
+      {% endif %}
+      <div class="note-block"><b>边界</b><p>模型只做提取；分类、兼容说明和最终发版结论仍由页面校验与人工确认。原始文本会发给配置的模型服务。</p></div>
+    </aside>
   </div>
-</section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+</main>
 {% endblock %}

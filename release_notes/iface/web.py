@@ -1,45 +1,66 @@
-"""FastAPI + Jinja 页面装配。"""
+"""FastAPI + Jinja 页面装配：发版台、导入、编辑、确认和导出。"""
 from __future__ import annotations
 
-import csv
-import io
+import os
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from release_notes.adapters.db import init_db, store
+from release_notes.adapters.db import (
+    DuplicateVersion,
+    LockedRelease,
+    ReleaseBlocked,
+    StaleRevision,
+    StoreError,
+    init_db,
+    store,
+)
 from release_notes.adapters.model_api import OpenAICompatibleClient
 from release_notes.app.assistant import generate_draft
-from release_notes.app.service import execute
-from release_notes.domain.reconcile import DomainError
+from release_notes.app.release_service import (
+    confirm_release,
+    create_release,
+    export_payload,
+    sample_bundle,
+    update_change,
+)
+from release_notes.app.service import execute as execute_legacy
+from release_notes.domain.reconcile import DomainError as LegacyDomainError
+from release_notes.domain.release import (
+    DomainError,
+    category_label,
+    compat_label,
+    compatibility_changes,
+    grouped_changes,
+    impact_label,
+    sha256_text,
+    source_label,
+    status_label,
+)
 from release_notes.iface.config import PRODUCT
 from release_notes.iface.settings_store import SettingsError, SettingsStore
 from release_notes.ports.model_client import ModelClient, ModelError
 
 ROOT = Path(__file__).resolve().parents[2]
-SETTINGS_PATH = ROOT / "data" / "settings.json"
+SETTINGS_PATH = Path(os.getenv("RELEASE_NOTES_SETTINGS", str(ROOT / "data" / "settings.json")))
 SLUG = PRODUCT.get("slug") or PRODUCT.get("repo") or "release-notes"
-KIND = PRODUCT.get("kind") or SLUG
-settings_store = SettingsStore(SETTINGS_PATH)
+settings_store = SettingsStore(SETTINGS_PATH, default_unit="条")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
 TEMPLATES.env.globals["p"] = PRODUCT
+TEMPLATES.env.filters["cat"] = category_label
+TEMPLATES.env.filters["impact"] = impact_label
+TEMPLATES.env.filters["compat"] = compat_label
+TEMPLATES.env.filters["status"] = status_label
+TEMPLATES.env.filters["sources"] = source_label
 
 app = FastAPI(title=PRODUCT["name"])
 app.mount("/static", StaticFiles(directory=str(ROOT / "static")), name="static")
 init_db()
-
-
-def load_settings() -> dict[str, Any]:
-    return settings_store.read()
-
-
-def save_settings(display_name: str, unit: str) -> None:
-    settings_store.save_profile(display_name, unit)
 
 
 def build_model_client(config: dict[str, str]) -> ModelClient:
@@ -51,160 +72,360 @@ def build_model_client(config: dict[str, str]) -> ModelClient:
     )
 
 
-def _save_draft(text: str) -> dict[str, Any]:
-    config = settings_store.ai_config()
-    if config is None:
-        raise SettingsError("尚未保存完整的 Base URL、模型名和 Key")
-    draft = generate_draft(text, build_model_client(config), PRODUCT["fields"], config["model"])
-    draft_id = uuid4().hex[:12]
-    store.save("assistant-draft", "draft", draft["fields"], draft, draft_id)
-    draft["draft_id"] = draft_id
-    return draft
+def _load_settings() -> dict[str, Any]:
+    return settings_store.read()
 
 
-def values(request: Request) -> dict[str, str]:
-    return {name: request.query_params.get(name, "") for name in request.query_params}
+def _draft_context(draft_id: str = "") -> tuple[dict[str, str], dict[str, Any] | None]:
+    if not draft_id:
+        return {}, None
+    record = store.get_draft(draft_id)
+    if not record:
+        return {}, None
+    return {str(k): str(v) for k, v in record["fields"].items()}, record
+
+
+def _error(
+    request: Request,
+    status_code: int,
+    title: str,
+    message: str,
+    detail: str = "",
+    release: dict[str, Any] | None = None,
+) -> HTMLResponse:
+    return TEMPLATES.TemplateResponse(
+        request,
+        "error.html",
+        {"title": title, "message": message, "detail": detail, "status_code": status_code, "release": release},
+        status_code=status_code,
+    )
+
+
+def _release_or_404(request: Request, release_id: str) -> tuple[dict[str, Any] | None, HTMLResponse | None]:
+    release = store.get_release(release_id)
+    if release is None:
+        return None, _error(request, 404, "找不到这份发版稿", "记录不存在，可能已删除或链接写错。")
+    return release, None
+
+
+def _form_values(form: Any) -> dict[str, str]:
+    return {name: str(form.get(name, "")) for name in ("version", "title", "previous_version", "planned_date", "source_range", "changes")}
+
+
+def _release_context(
+    release: dict[str, Any] | None,
+    saved: str = "",
+    error: str = "",
+    blockers: list[str] | None = None,
+) -> dict[str, Any]:
+    if release is None:
+        return {"release": None, "saved": saved, "error": error, "blockers": blockers or []}
+    return {
+        "release": release,
+        "saved": saved,
+        "releases": store.list_releases(8),
+        "groups": grouped_changes(release["changes"]),
+        "compat_changes": compatibility_changes(release["changes"]),
+        "error": error,
+        "blockers": blockers or [],
+    }
 
 
 @app.get("/", response_class=HTMLResponse)
 def landing(request: Request):
-    sample = execute(PRODUCT["sample"])["result"]
-    return TEMPLATES.TemplateResponse(request, "landing.html", {"sample": sample})
+    release = store.current_release() or sample_bundle(PRODUCT["sample"])
+    return TEMPLATES.TemplateResponse(request, "landing.html", {"release": release})
 
 
 @app.get("/app", response_class=HTMLResponse)
-def workbench(request: Request):
-    draft = None
-    vals = {}
-    draft_id = request.query_params.get("draft")
-    if draft_id:
-        rec = store.get(draft_id)
-        if rec and rec["kind"] == "assistant-draft":
-            draft = rec
-            vals = rec["fields"]
-    return TEMPLATES.TemplateResponse(request, "index.html", {
-        "values": vals, "records": store.list("release-notes", 6), "draft": draft, "error": None,
-    })
+def workbench(request: Request, saved: str = ""):
+    return TEMPLATES.TemplateResponse(request, "workbench.html", _release_context(store.current_release(), saved))
 
 
-@app.post("/app/run")
-async def run_product(request: Request):
+@app.get("/app/releases", response_class=HTMLResponse)
+def release_list(request: Request):
+    return TEMPLATES.TemplateResponse(request, "release_list.html", {"releases": store.list_releases(40)})
+
+
+@app.get("/app/releases/{release_id}", response_class=HTMLResponse)
+def release_detail(request: Request, release_id: str, saved: str = ""):
+    release, error = _release_or_404(request, release_id)
+    if error:
+        return error
+    return TEMPLATES.TemplateResponse(request, "workbench.html", _release_context(release, saved))
+
+
+@app.get("/app/import", response_class=HTMLResponse)
+def import_page(request: Request, draft: str = ""):
+    values, draft_record = _draft_context(draft)
+    if not values:
+        values = {field["name"]: "" for field in PRODUCT["fields"]}
+    return TEMPLATES.TemplateResponse(
+        request,
+        "import.html",
+        {"values": values, "draft": draft_record, "error": "", "source_text": values.get("changes", "")},
+    )
+
+
+@app.post("/app/import", response_class=HTMLResponse)
+async def import_submit(request: Request):
     form = await request.form()
-    fields = {}
-    for item in PRODUCT["fields"]:
-        name = item["name"]
-        if item.get("type") == "file":
-            upload = form.get(name)
-            if upload and getattr(upload, "filename", ""):
-                fields[name] = {"filename": upload.filename, "size": 0}
-            else:
-                fields[name] = ""
-        else:
-            fields[name] = str(form.get(name, ""))
+    values = _form_values(form)
+    source_text = values.get("changes", "")
+    upload: Any = form.get("changes_file")
+    filename = getattr(upload, "filename", None) if upload is not None else None
+    if upload is not None and filename and hasattr(upload, "read"):
+        raw = await upload.read()
+        if len(raw) > 1_000_000:
+            return TEMPLATES.TemplateResponse(
+                request,
+                "import.html",
+                {"values": values, "draft": None, "error": "CSV 文件超过 1 MB；请拆分后再导入。", "source_text": source_text},
+                status_code=400,
+            )
+        try:
+            source_text = raw.decode("utf-8-sig")
+        except UnicodeDecodeError:
+            return TEMPLATES.TemplateResponse(
+                request,
+                "import.html",
+                {"values": values, "draft": None, "error": "CSV 必须是 UTF-8 文本。", "source_text": source_text},
+                status_code=400,
+            )
+        values["changes"] = source_text
     try:
-        data = execute(fields)
-        store.save("release-notes", data["status"], data["fields"], data["result"], data["id"])
+        release_id = create_release(values, source_text)
+    except (DomainError, DuplicateVersion, StoreError) as exc:
+        return TEMPLATES.TemplateResponse(
+            request,
+            "import.html",
+            {"values": values, "draft": None, "error": str(exc), "source_text": source_text},
+            status_code=400,
+        )
+    return RedirectResponse(f"/app/releases/{release_id}?saved=imported", status_code=303)
+
+
+@app.get("/app/releases/{release_id}/changes/{change_id}", response_class=HTMLResponse)
+def change_page(request: Request, release_id: str, change_id: str, error: str = ""):
+    release, release_error = _release_or_404(request, release_id)
+    if release_error:
+        return release_error
+    change = store.get_change(release_id, change_id)
+    if change is None:
+        return _error(request, 404, "找不到这条改动", "改动 ID 不在当前发版稿里。", release=release)
+    return TEMPLATES.TemplateResponse(
+        request,
+        "change_form.html",
+        {"release": release, "change": change, "error": error},
+    )
+
+
+@app.post("/app/releases/{release_id}/changes/{change_id}", response_class=HTMLResponse)
+async def change_submit(request: Request, release_id: str, change_id: str):
+    form = await request.form()
+    release = store.get_release(release_id)
+    if release is None:
+        return _error(request, 404, "找不到这份发版稿", "记录不存在。")
+    try:
+        base_revision = int(str(form.get("base_revision", "")))
+    except ValueError:
+        return _error(request, 400, "缺少版本检查", "页面没有带 base_revision，不能保存。", release=release)
+    values = {
+        "title": str(form.get("title", "")),
+        "description": str(form.get("description", "")),
+        "category": str(form.get("category", "")),
+        "impact": str(form.get("impact", "")),
+        "compat": str(form.get("compat", "")),
+        "compat_note": str(form.get("compat_note", "")),
+        "user_text": str(form.get("user_text", "")),
+        "maintainer_text": str(form.get("maintainer_text", "")),
+        "status": str(form.get("status", "included")),
+    }
+    change = store.get_change(release_id, change_id)
+    if change is None:
+        return _error(request, 404, "找不到这条改动", "改动 ID 不在当前发版稿里。", release=release)
+    try:
+        revision = update_change(release_id, change_id, values, base_revision)
+    except StaleRevision as exc:
+        return _error(
+            request,
+            409,
+            "这页放久了",
+            "页面版本已经过期；没有覆盖任何已保存的数据。",
+            f"{exc}；请重新打开这一条，核对当前内容后再保存。",
+            release=store.get_release(release_id),
+        )
+    except LockedRelease as exc:
+        return _error(request, 409, "这份发版稿已锁定", str(exc), release=release)
     except DomainError as exc:
-        return TEMPLATES.TemplateResponse(request, "index.html", {
-            "values": fields, "records": store.list("release-notes", 6), "draft": None, "error": str(exc),
-        }, status_code=400)
-    return RedirectResponse(f"/app/records/{data['id']}", status_code=303)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "change_form.html",
+            {"release": release, "change": {**change, **values}, "error": str(exc)},
+            status_code=400,
+        )
+    return RedirectResponse(f"/app/releases/{release_id}?saved=change-r{revision}", status_code=303)
 
 
-@app.get("/app/records", response_class=HTMLResponse)
-def record_list(request: Request):
-    return TEMPLATES.TemplateResponse(request, "list.html", {"records": store.list("release-notes", 40)})
+@app.post("/app/releases/{release_id}/confirm", response_class=HTMLResponse)
+async def confirm_submit(request: Request, release_id: str):
+    form = await request.form()
+    release = store.get_release(release_id)
+    if release is None:
+        return _error(request, 404, "找不到这份发版稿", "记录不存在。")
+    try:
+        base_revision = int(str(form.get("base_revision", "")))
+    except ValueError:
+        return _error(request, 400, "缺少版本检查", "页面没有带 base_revision，不能确认。", release=release)
+    try:
+        revision = confirm_release(release_id, base_revision)
+    except StaleRevision as exc:
+        return _error(
+            request,
+            409,
+            "这页放久了",
+            "页面版本已经过期；没有覆盖任何已保存的数据。",
+            f"{exc}；请重新打开当前发版稿再确认。",
+            release=store.get_release(release_id),
+        )
+    except ReleaseBlocked as exc:
+        return TEMPLATES.TemplateResponse(
+            request,
+            "workbench.html",
+            _release_context(store.get_release(release_id), error=str(exc), blockers=exc.blockers),
+            status_code=400,
+        )
+    except LockedRelease as exc:
+        return _error(request, 409, "这份发版稿已锁定", str(exc), release=release)
+    return RedirectResponse(f"/app/releases/{release_id}?saved=confirmed-r{revision}", status_code=303)
 
 
-@app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
-def export_md(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    return PlainTextResponse(_markdown(rec), media_type="text/markdown; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'})
+@app.get("/app/releases/{release_id}/export", response_class=HTMLResponse)
+def export_page(request: Request, release_id: str):
+    release, release_error = _release_or_404(request, release_id)
+    if release_error:
+        return release_error
+    _, files, pack = export_payload(release_id)
+    hashes = {name: sha256_text(content) for name, content in files.items()}
+    sizes = {name: len(content.encode("utf-8")) for name, content in files.items()}
+    return TEMPLATES.TemplateResponse(
+        request,
+        "exports.html",
+        {"release": release, "files": files, "hashes": hashes, "sizes": sizes, "pack_size": len(pack)},
+    )
 
 
-@app.get("/app/records/{record_id}.csv", response_class=PlainTextResponse)
-def export_csv(record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    content = rec["result"].get("artifact", {}).get("content", "")
-    if not content:
-        rows = [{"label": m["label"], "value": m["value"]} for m in rec["result"].get("metrics", [])]
-        out = io.StringIO()
-        w = csv.DictWriter(out, fieldnames=["label", "value"])
-        w.writeheader()
-        w.writerows(rows)
-        content = out.getvalue()
-    return PlainTextResponse(content, media_type="text/csv; charset=utf-8",
-                             headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'})
+def _download(release_id: str, name: str, content: bytes, media_type: str) -> Response:
+    store.record_export(release_id, name, content)
+    return Response(
+        content=content,
+        media_type=media_type,
+        headers={"Content-Disposition": f'attachment; filename="{name}"'},
+    )
 
 
-@app.get("/app/records/{record_id}", response_class=HTMLResponse)
-def record_detail(request: Request, record_id: str):
-    rec = store.get(record_id)
-    if rec is None:
-        return PlainTextResponse("记录不存在", status_code=404)
-    return TEMPLATES.TemplateResponse(request, "record.html", {"rec": rec})
+@app.get("/app/releases/{release_id}/export/user.md")
+def export_user(release_id: str):
+    release, files, pack = export_payload(release_id)
+    del release, pack
+    return _download(release_id, "user-notes.md", files["user-notes.md"].encode("utf-8"), "text/markdown; charset=utf-8")
 
 
-def _markdown(rec: dict[str, Any]) -> str:
-    lines = [f"# {rec['result']['title']}", "", rec["result"]["summary"], ""]
-    for m in rec["result"].get("metrics", []):
-        lines.append(f"- **{m['label']}**：{m['value']}")
-    for section in rec["result"].get("sections", []):
-        lines += ["", f"## {section['heading']}"]
-        if section.get("type") == "table":
-            lines.append("| " + " | ".join(section["columns"]) + " |")
-            lines.append("| " + " | ".join("---" for _ in section["columns"]) + " |")
-            for row in section["rows"]:
-                lines.append("| " + " | ".join(str(v) for v in row) + " |")
-        elif section.get("type") == "list":
-            for item in section.get("items", []):
-                lines.append(f"- {item}")
-        else:
-            lines.append(section.get("text", ""))
-    return "\n".join(lines) + "\n"
+@app.get("/app/releases/{release_id}/export/maintainer.md")
+def export_maintainer(release_id: str):
+    release, files, pack = export_payload(release_id)
+    del release, pack
+    return _download(release_id, "maintainer-notes.md", files["maintainer-notes.md"].encode("utf-8"), "text/markdown; charset=utf-8")
 
 
-@app.get("/app/assistant")
+@app.get("/app/releases/{release_id}/export/changes.csv")
+def export_changes(release_id: str):
+    release, files, pack = export_payload(release_id)
+    del release, pack
+    return _download(release_id, "changes.csv", files["changes.csv"].encode("utf-8"), "text/csv; charset=utf-8")
+
+
+@app.get("/app/releases/{release_id}/export/manifest.json")
+def export_manifest(release_id: str):
+    release, files, pack = export_payload(release_id)
+    del release, pack
+    return _download(release_id, "manifest.json", files["manifest.json"].encode("utf-8"), "application/json; charset=utf-8")
+
+
+@app.get("/app/releases/{release_id}/export/release-pack.zip")
+def export_pack(release_id: str):
+    release, files, pack = export_payload(release_id)
+    del release, files
+    return _download(release_id, "release-pack.zip", pack, "application/zip")
+
+
+@app.get("/app/assistant", response_class=HTMLResponse)
 def assistant_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "text": "", "proposal": None, "draft_id": "", "error": ""})
+    return TEMPLATES.TemplateResponse(
+        request,
+        "assistant.html",
+        {"ai": settings_store.ai_view(), "text": "", "proposal": None, "draft_id": "", "error": ""},
+    )
 
 
-@app.post("/app/assistant")
+@app.post("/app/assistant", response_class=HTMLResponse)
 def assistant_run(request: Request, text: str = Form("")):
     ai = settings_store.ai_view()
+    config = settings_store.ai_config()
+    if config is None:
+        return TEMPLATES.TemplateResponse(
+            request,
+            "assistant.html",
+            {"ai": ai, "text": text, "proposal": None, "draft_id": "", "error": "尚未保存完整的 Base URL、模型名和 Key；先到模型设置，或手动填写。"},
+            status_code=400,
+        )
     try:
-        draft = _save_draft(text)
-    except SettingsError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": str(exc)})
-    except ModelError as exc:
-        return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": None, "draft_id": "", "error": exc.message})
-    return TEMPLATES.TemplateResponse(request, "assistant.html", {"p": PRODUCT, "ai": ai, "text": text, "proposal": draft, "draft_id": draft["draft_id"], "error": ""})
+        draft = generate_draft(text, build_model_client(config), PRODUCT["fields"], config["model"])
+    except (ModelError, SettingsError) as exc:
+        message = exc.message if isinstance(exc, ModelError) else str(exc)
+        return TEMPLATES.TemplateResponse(
+            request,
+            "assistant.html",
+            {"ai": ai, "text": text, "proposal": None, "draft_id": "", "error": message},
+            status_code=400,
+        )
+    draft_id = uuid4().hex[:12]
+    store.save_draft(draft_id, draft["fields"], draft)
+    draft["draft_id"] = draft_id
+    return TEMPLATES.TemplateResponse(
+        request,
+        "assistant.html",
+        {"ai": ai, "text": text, "proposal": draft, "draft_id": draft_id, "error": ""},
+    )
 
 
 @app.get("/app/me", response_class=HTMLResponse)
 def me(request: Request):
-    return TEMPLATES.TemplateResponse(request, "me.html", {"settings": load_settings()})
+    return TEMPLATES.TemplateResponse(request, "me.html", {"settings": _load_settings()})
 
 
-@app.get("/app/settings")
+@app.get("/app/settings", response_class=HTMLResponse)
 def settings_page(request: Request):
-    return TEMPLATES.TemplateResponse(request, "settings.html", {"p": PRODUCT, "settings": load_settings(), "ai": settings_store.ai_view()})
+    return TEMPLATES.TemplateResponse(
+        request,
+        "settings.html",
+        {"settings": _load_settings(), "ai": settings_store.ai_view()},
+    )
 
 
 @app.post("/app/settings")
-def save_profile(display_name: str = Form("本机用户"), unit: str = Form("件")):
-    save_settings(display_name, unit)
-    return RedirectResponse("/app/settings", status_code=303)
+def save_profile(display_name: str = Form("本机用户"), unit: str = Form("条")):
+    settings_store.save_profile(display_name, unit)
+    return RedirectResponse("/app/settings?saved=1", status_code=303)
 
 
-@app.get("/app/settings/ai")
+@app.get("/app/settings/ai", response_class=HTMLResponse)
 def ai_settings_page(request: Request, saved: int = 0):
-    return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": "", "saved": bool(saved)})
+    return TEMPLATES.TemplateResponse(
+        request,
+        "settings_ai.html",
+        {"ai": settings_store.ai_view(), "error": "", "saved": bool(saved)},
+    )
 
 
 @app.post("/app/settings/ai")
@@ -213,17 +434,27 @@ def save_ai(base_url: str = Form(""), model: str = Form(""), api_key: str = Form
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
 
-@app.post("/app/settings/ai/test")
+@app.post("/app/settings/ai/test", response_class=HTMLResponse)
 def test_ai(request: Request):
     config = settings_store.ai_config()
     if config is None:
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": "先保存 Base URL、模型名和 Key，再测试", "saved": False})
+        return TEMPLATES.TemplateResponse(
+            request,
+            "settings_ai.html",
+            {"ai": settings_store.ai_view(), "error": "先保存 Base URL、模型名和 Key，再测试", "saved": False},
+            status_code=400,
+        )
     try:
         build_model_client(config).test_connection()
     except (ModelError, SettingsError) as exc:
         message = exc.message if isinstance(exc, ModelError) else str(exc)
         settings_store.mark_test(False, message)
-        return TEMPLATES.TemplateResponse(request, "settings_ai.html", {"p": PRODUCT, "ai": settings_store.ai_view(), "error": message, "saved": False})
+        return TEMPLATES.TemplateResponse(
+            request,
+            "settings_ai.html",
+            {"ai": settings_store.ai_view(), "error": message, "saved": False},
+            status_code=400,
+        )
     settings_store.mark_test(True)
     return RedirectResponse("/app/settings/ai?saved=1", status_code=303)
 
@@ -237,3 +468,108 @@ def delete_ai_key():
 @app.get("/help", response_class=HTMLResponse)
 def help_page(request: Request):
     return TEMPLATES.TemplateResponse(request, "help.html", {})
+
+
+@app.get("/health")
+def health():
+    release = store.current_release()
+    return JSONResponse({
+        "status": "ok",
+        "version": PRODUCT["version"],
+        "release": release["version"] if release else None,
+        "changes": len(release["changes"]) if release else 0,
+        "needs_review": release["stats"]["needs_review"] if release else 0,
+    })
+
+
+# 旧版入口兼容：v0.1.1 的 /app/run 与 /app/records 仍可读。
+@app.get("/app/records", response_class=HTMLResponse)
+def legacy_records(request: Request):
+    return TEMPLATES.TemplateResponse(request, "legacy_list.html", {"records": store.list_legacy(40)})
+
+
+@app.post("/app/run", response_class=HTMLResponse)
+async def legacy_run(request: Request):
+    form = await request.form()
+    fields = {name: str(form.get(name, "")) for name in ("changes", "version")}
+    try:
+        data = execute_legacy(fields)
+        record_id = str(data["id"])
+        store.save_legacy("release-notes", str(data["status"]), data["fields"], data["result"], record_id)
+    except LegacyDomainError as exc:
+        return TEMPLATES.TemplateResponse(
+            request,
+            "legacy_index.html",
+            {"values": fields, "error": str(exc)},
+            status_code=400,
+        )
+    return RedirectResponse(f"/app/records/{record_id}", status_code=303)
+
+
+@app.get("/app/records/{record_id}.md", response_class=PlainTextResponse)
+def legacy_export_md(record_id: str):
+    record = store.get_legacy(record_id)
+    if record is None:
+        return PlainTextResponse("记录不存在", status_code=404)
+    return PlainTextResponse(
+        _legacy_markdown(record),
+        media_type="text/markdown; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{record_id}.md"'},
+    )
+
+
+@app.get("/app/records/{record_id}.csv", response_class=PlainTextResponse)
+def legacy_export_csv(record_id: str):
+    record = store.get_legacy(record_id)
+    if record is None:
+        return PlainTextResponse("记录不存在", status_code=404)
+    content = record["result"].get("artifact", {}).get("content", "")
+    if not content:
+        return PlainTextResponse("记录没有 CSV 产物", status_code=404)
+    return PlainTextResponse(
+        content,
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{record_id}.csv"'},
+    )
+
+
+@app.get("/app/records/{record_id}", response_class=HTMLResponse)
+def legacy_record(request: Request, record_id: str):
+    record = store.get_legacy(record_id)
+    if record is None:
+        return _error(request, 404, "找不到这条旧记录", "记录可能已删除。")
+    return TEMPLATES.TemplateResponse(request, "legacy_record.html", {"rec": record})
+
+
+def _legacy_markdown(record: dict[str, Any]) -> str:
+    result = record["result"]
+    lines = [f"# {result.get('title', '发版说明')}", "", str(result.get("summary", "")), ""]
+    for metric in result.get("metrics", []):
+        lines.append(f"- **{metric.get('label', '')}**：{metric.get('value', '')}")
+    for section in result.get("sections", []):
+        lines += ["", f"## {section.get('heading', '')}"]
+        if section.get("type") == "table":
+            lines.append("| " + " | ".join(str(c) for c in section.get("columns", [])) + " |")
+            lines.append("| " + " | ".join("---" for _ in section.get("columns", [])) + " |")
+            for row in section.get("rows", []):
+                lines.append("| " + " | ".join(str(v) for v in row) + " |")
+        elif section.get("type") == "list":
+            for item in section.get("items", []):
+                lines.append(f"- {item}")
+        else:
+            lines.append(str(section.get("text", "")))
+    return "\n".join(lines) + "\n"
+
+
+@app.get("/app/legacy", response_class=HTMLResponse)
+def legacy_index(request: Request):
+    return TEMPLATES.TemplateResponse(
+        request,
+        "legacy_index.html",
+        {"values": {"version": "", "changes": ""}, "error": ""},
+    )
+
+
+@app.exception_handler(404)
+async def not_found(request: Request, _exc: Exception):
+    return _error(request, 404, "找不到这一页", "链接可能写错，或对象已经删除。")

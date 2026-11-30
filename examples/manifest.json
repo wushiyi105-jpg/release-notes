@@ -1,0 +1,272 @@
+{
+  "blockers": [
+    "C-07 缺原始说明或兼容说明"
+  ],
+  "changes": [
+    {
+      "category": "feature",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "all",
+      "key": "C-01",
+      "sources": [
+        {
+          "author": "lin",
+          "kind": "PR",
+          "source_date": "2026-11-20",
+          "source_id": "#141",
+          "title": "feat: export filtered rows in one pass",
+          "url": "https://example.com/release-notes/PR-141"
+        }
+      ],
+      "status": "included",
+      "title": "批量筛选后一次导出"
+    },
+    {
+      "category": "fix",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "all",
+      "key": "C-02",
+      "sources": [
+        {
+          "author": "miao",
+          "kind": "PR",
+          "source_date": "2026-11-21",
+          "source_id": "#142",
+          "title": "fix: dedupe auth timeout notices",
+          "url": "https://example.com/release-notes/PR-142"
+        },
+        {
+          "author": "miao",
+          "kind": "commit",
+          "source_date": "2026-11-21",
+          "source_id": "f2a9c31",
+          "title": "fix: reuse pending auth notice",
+          "url": "https://example.com/release-notes/commit/f2a9c31"
+        }
+      ],
+      "status": "included",
+      "title": "修复登录超时后的重复提示"
+    },
+    {
+      "category": "breaking",
+      "compat": "breaking",
+      "compat_note": "调用 /api/v1/export 的脚本需改用 /api/v2/reports；旧接口在本版移除。",
+      "impact": "api",
+      "key": "C-03",
+      "sources": [
+        {
+          "author": "lin",
+          "kind": "PR",
+          "source_date": "2026-11-22",
+          "source_id": "#143",
+          "title": "refactor!: remove legacy export endpoint",
+          "url": "https://example.com/release-notes/PR-143"
+        }
+      ],
+      "status": "included",
+      "title": "移除 v1 导出接口"
+    },
+    {
+      "category": "breaking",
+      "compat": "breaking",
+      "compat_note": "启动前把 .env 中的 EXPORT_DIR 改为 REPORT_DIR；未迁移时启动会给出明确报错。",
+      "impact": "self_hosted",
+      "key": "C-04",
+      "sources": [
+        {
+          "author": "miao",
+          "kind": "PR",
+          "source_date": "2026-11-23",
+          "source_id": "#144",
+          "title": "refactor!: rename export directory setting",
+          "url": "https://example.com/release-notes/PR-144"
+        },
+        {
+          "author": "miao",
+          "kind": "commit",
+          "source_date": "2026-11-23",
+          "source_id": "e4b7d20",
+          "title": "chore: fail fast on legacy export dir",
+          "url": "https://example.com/release-notes/commit/e4b7d20"
+        }
+      ],
+      "status": "included",
+      "title": "配置键 EXPORT_DIR 更名为 REPORT_DIR"
+    },
+    {
+      "category": "breaking",
+      "compat": "breaking",
+      "compat_note": "依赖 DD/MM/YYYY 的下游脚本需改为 YYYY-MM-DD；仅影响导出文件，不改动库内记录。",
+      "impact": "all",
+      "key": "C-05",
+      "sources": [
+        {
+          "author": "yan",
+          "kind": "PR",
+          "source_date": "2026-11-24",
+          "source_id": "#145",
+          "title": "refactor: serialize dates as iso 8601",
+          "url": "https://example.com/release-notes/PR-145"
+        }
+      ],
+      "status": "included",
+      "title": "CSV 日期列统一为 ISO 8601"
+    },
+    {
+      "category": "perf",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "self_hosted",
+      "key": "C-06",
+      "sources": [
+        {
+          "author": "lin",
+          "kind": "PR",
+          "source_date": "2026-11-25",
+          "source_id": "#146",
+          "title": "perf: add composite index for release list",
+          "url": "https://example.com/release-notes/PR-146"
+        }
+      ],
+      "status": "included",
+      "title": "列表查询增加复合索引"
+    },
+    {
+      "category": "docs",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "self_hosted",
+      "key": "C-07",
+      "sources": [
+        {
+          "author": "yan",
+          "kind": "PR",
+          "source_date": "2026-11-26",
+          "source_id": "#147",
+          "title": "docs: docker install notes",
+          "url": "https://example.com/release-notes/PR-147"
+        }
+      ],
+      "status": "needs_review",
+      "title": "补充 Docker 安装说明"
+    },
+    {
+      "category": "internal",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "internal",
+      "key": "C-08",
+      "sources": [
+        {
+          "author": "miao",
+          "kind": "PR",
+          "source_date": "2026-11-27",
+          "source_id": "#148",
+          "title": "chore: upgrade markdown renderer",
+          "url": "https://example.com/release-notes/PR-148"
+        }
+      ],
+      "status": "included",
+      "title": "升级 Markdown 渲染依赖"
+    },
+    {
+      "category": "fix",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "all",
+      "key": "C-09",
+      "sources": [
+        {
+          "author": "lin",
+          "kind": "PR",
+          "source_date": "2026-11-28",
+          "source_id": "#149",
+          "title": "fix: export empty table with header",
+          "url": "https://example.com/release-notes/PR-149"
+        }
+      ],
+      "status": "included",
+      "title": "空表格导出不再报错"
+    },
+    {
+      "category": "feature",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "all",
+      "key": "C-10",
+      "sources": [
+        {
+          "author": "yan",
+          "kind": "PR",
+          "source_date": "2026-11-29",
+          "source_id": "#150",
+          "title": "feat: filter changes by category",
+          "url": "https://example.com/release-notes/PR-150"
+        }
+      ],
+      "status": "included",
+      "title": "新增按标签筛选"
+    },
+    {
+      "category": "docs",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "internal",
+      "key": "C-11",
+      "sources": [
+        {
+          "author": "miao",
+          "kind": "PR",
+          "source_date": "2026-11-30",
+          "source_id": "#151",
+          "title": "docs: refresh contributor guide",
+          "url": "https://example.com/release-notes/PR-151"
+        }
+      ],
+      "status": "included",
+      "title": "更新贡献指南"
+    },
+    {
+      "category": "fix",
+      "compat": "none",
+      "compat_note": "",
+      "impact": "all",
+      "key": "C-12",
+      "sources": [
+        {
+          "author": "yan",
+          "kind": "PR",
+          "source_date": "2026-12-01",
+          "source_id": "#152",
+          "title": "fix: format timestamps in local timezone",
+          "url": "https://example.com/release-notes/PR-152"
+        }
+      ],
+      "status": "included",
+      "title": "修正时间戳时区显示"
+    }
+  ],
+  "counts": {
+    "compat": 3,
+    "internal": 1,
+    "merged_count": 2,
+    "needs_review": 1,
+    "source_count": 14,
+    "total": 12,
+    "visible": 10
+  },
+  "product": "Release Notes",
+  "product_version": "0.1.2",
+  "release": {
+    "id": "REL-20261205",
+    "planned_date": "2026-12-05",
+    "previous_version": "v0.2.4",
+    "revision": 4,
+    "source_range": "2026-11-18..2026-12-01",
+    "status": "draft",
+    "title": "更清楚的导出，更稳妥的升级",
+    "version": "v0.3.0"
+  }
+}

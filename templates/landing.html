@@ -1,23 +1,34 @@
 {% extends "base.html" %}
 {% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
 {% block body %}
-<main class="landing">
+<main class="landing" id="main">
   <section class="hero">
     <span class="rule">{{ p.kicker }}</span>
     <h1>{{ p.headline }}</h1>
     <p class="deck">{{ p.deck }}</p>
     <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
+    <div class="cta-row">
+      <a class="btn" href="/app">打开当前发版稿</a>
+      <a class="btn ghost" href="/app/import">导入一批改动</a>
+    </div>
+    <p class="fine">本地单机：来源、确认状态和导出文件都留在这台机器；模型 Key 由你自己配置。</p>
   </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
+  <section class="proof" aria-labelledby="proof-title">
+    <div class="proof-head"><span class="eyebrow">真实样例的当前版本</span><span class="stamp">{{ release.status|status }}</span></div>
+    <h2 id="proof-title">{{ release.version }} <span>{{ release.title }}</span></h2>
+    <p class="fine">{{ release.source_range }} · 上一版 {{ release.previous_version }}</p>
+    <div class="metrics">
+      <div class="metric"><span>来源记录</span><b>{{ release.stats.source_count }}</b></div>
+      <div class="metric"><span>独立改动</span><b>{{ release.stats.total }}</b></div>
+      <div class="metric warn"><span>兼容提醒</span><b>{{ release.stats.compat }}</b></div>
+      <div class="metric {{ 'bad' if release.stats.needs_review else 'good' }}"><span>待补说明</span><b>{{ release.stats.needs_review }}</b></div>
+    </div>
+    <div class="sample-ledger">
+      {% for change in release.changes[:5] %}
+        <div class="ledger-row"><span class="mono">{{ change.change_key }}</span><b>{{ change.title }}</b><span class="pill {{ change.status }}">{{ change.status|status }}</span></div>
+      {% endfor %}
+    </div>
+    <p class="fine">{{ release.stats.source_count }} 条原始记录合并为 {{ release.stats.total }} 条改动；每条都保留 PR / 提交链接。这是本地种子数据的实际输出，不是效果图。</p>
   </section>
 </main>
 {% endblock %}

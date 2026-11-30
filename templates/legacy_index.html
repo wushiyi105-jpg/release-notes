@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}旧版入口 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head"><div><span class="rule">v0.1.1 兼容入口</span><h1>旧版采购发版说明</h1><p class="deck">这是旧版的 CSV 入口，输入列仍是 id,title,kind,compat,pr。新项目请从「导入改动」开始；旧入口只用于回访历史操作。</p></div><a class="btn" href="/app/import">去新工作台</a></header>
+  {% if error %}<div class="alert" role="alert"><b>{{ error }}</b></div>{% endif %}
+  <form class="panel form-panel" method="post" action="/app/run">
+    <label class="field"><span>版本号</span><input name="version" value="{{ values.version }}" placeholder="v0.1.1"></label>
+    <label class="field"><span>改动 CSV（id,title,kind,compat,pr）</span><textarea name="changes" rows="10">{{ values.changes }}</textarea></label>
+    <div class="form-actions"><button class="btn" type="submit">生成旧版记录</button></div>
+  </form>
+</main>
+{% endblock %}

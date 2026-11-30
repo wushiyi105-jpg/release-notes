@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ change.change_key }} · 编辑措辞 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">{{ release.version }} · revision {{ release.revision }}</span><h1>{{ change.change_key }} <span class="muted">编辑措辞</span></h1><p class="deck">{{ change.title }}</p></div>
+    <a class="btn ghost" href="/app/releases/{{ release.id }}">回到发版稿</a>
+  </header>
+
+  {% if error %}<div class="alert" role="alert"><b>{{ error }}</b><p>没有写入；可修正后再保存，或暂时保存为「待补说明」。</p></div>{% endif %}
+  {% if release.status == 'confirmed' %}<div class="notice"><b>这份发版稿已确认，只读。</b> 需要改动请从导入页新建下一版。</div>{% endif %}
+
+  <div class="edit-grid">
+    <form class="panel form-panel" method="post" action="/app/releases/{{ release.id }}/changes/{{ change.id }}">
+      <input type="hidden" name="base_revision" value="{{ release.revision }}">
+      <div class="form-head"><h2>用户会看到什么</h2><span class="pill {{ change.status }}">{{ change.status|status }}</span></div>
+      <label class="field"><span>标题</span><input name="title" value="{{ change.title }}" required></label>
+      <label class="field"><span>原始说明（维护者核对用，不直接给用户看）</span><textarea name="description" rows="3">{{ change.description }}</textarea></label>
+      <div class="field-grid three">
+        <label class="field"><span>分类</span><select name="category">
+          {% for value in ['breaking','feature','fix','perf','docs','internal'] %}<option value="{{ value }}" {% if change.category == value %}selected{% endif %}>{{ value|cat }}</option>{% endfor %}
+        </select></label>
+        <label class="field"><span>影响范围</span><select name="impact">
+          {% for value in ['all','api','self_hosted','internal'] %}<option value="{{ value }}" {% if change.impact == value %}selected{% endif %}>{{ value|impact }}</option>{% endfor %}
+        </select></label>
+        <label class="field"><span>兼容标记</span><select name="compat">
+          {% for value in ['none','breaking','deprecated'] %}<option value="{{ value }}" {% if change.compat == value %}selected{% endif %}>{{ value|compat }}</option>{% endfor %}
+        </select></label>
+      </div>
+      <label class="field"><span>用户版说明（发版说明正文）</span><textarea name="user_text" rows="3">{{ change.user_text }}</textarea></label>
+      <label class="field"><span>维护者备注（只出现在维护者版）</span><textarea name="maintainer_text" rows="3">{{ change.maintainer_text }}</textarea></label>
+      <label class="field"><span>升级前要做什么（compat 不是 none 时必填）</span><textarea name="compat_note" rows="3">{{ change.compat_note }}</textarea></label>
+      <label class="field"><span>状态</span><select name="status">
+        <option value="included" {% if change.status == 'included' %}selected{% endif %}>已纳入，可进入正式稿</option>
+        <option value="needs_review" {% if change.status == 'needs_review' %}selected{% endif %}>待补说明，确认前会拦住</option>
+      </select></label>
+      <div class="form-actions">
+        <button class="btn" type="submit" {% if release.status == 'confirmed' %}disabled{% endif %}>保存并推进 revision</button>
+        <a class="btn ghost" href="/app/releases/{{ release.id }}">取消</a>
+        <span class="fine">保存会推进整版 revision；旧页面再次提交会返回 409，不会覆盖新内容。</span>
+      </div>
+    </form>
+
+    <aside class="panel refs-panel">
+      <span class="eyebrow">可追溯来源</span>
+      <h2>{{ change.refs|length }} 个引用</h2>
+      {% for ref in change.refs %}
+      <div class="ref-card">
+        <div><span class="ref-kind">{{ ref.kind }}</span><span class="mono">{{ ref.source_id }}</span></div>
+        <p>{{ ref.title }}</p>
+        <p class="fine">{{ ref.author }}{% if ref.source_date %} · {{ ref.source_date }}{% endif %}</p>
+        {% if ref.url %}<a class="textlink" href="{{ ref.url }}" target="_blank" rel="noreferrer">打开来源 ↗</a>{% else %}<span class="fine">没有链接</span>{% endif %}
+      </div>
+      {% endfor %}
+      <div class="note-block"><b>保存规则</b><p>状态为「已纳入」时，原始说明、用户版说明和兼容说明必须齐；只补一半也可以先存成「待补说明」，但会拦住整版确认。</p></div>
+    </aside>
+  </div>
+</main>
+{% endblock %}

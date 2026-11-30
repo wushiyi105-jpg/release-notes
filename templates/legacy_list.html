@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}旧版记录 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head"><div><span class="rule">v0.1.1 兼容</span><h1>旧版记录</h1><p class="deck">这些是旧版「采购发版说明」留下的记录，只读保留；新工作台不读取，也不会改写它们。</p></div><a class="btn ghost" href="/app/legacy">用旧入口新建一条</a></header>
+  {% if records %}
+  <div class="release-list">
+    {% for rec in records %}
+    <a class="release-row" href="/app/records/{{ rec.id }}">
+      <div class="release-row-main"><span class="mono">{{ rec.id }}</span><div><h2>{{ rec.summary }}</h2><p class="fine">{{ rec.created_at }}</p></div></div>
+      <div class="release-row-side"><span class="pill">{{ rec.status }}</span><span class="textlink">打开 →</span></div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}<div class="empty">还没有旧版记录。<a class="textlink" href="/app/legacy">用旧入口新建一条 →</a></div>{% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,15 @@
+change_id,source_kind,source_id,title,description,category,impact,compat,compat_note,url,author,source_date
+C-01,PR,#141,批量筛选后一次导出,在改动列表选好筛选条件后，可以直接导出全部命中行，不用逐页复制。,feature,all,none,,https://example.com/release-notes/PR-141,lin,2026-11-20
+C-02,PR,#142,修复登录超时后的重复提示,登录超时只显示一次提示；再次触发时复用同一个待登录状态，不再叠加消息。,fix,all,none,,https://example.com/release-notes/PR-142,miao,2026-11-21
+C-02,commit,f2a9c31,修复登录超时后的重复提示,登录超时只显示一次提示；再次触发时复用同一个待登录状态，不再叠加消息。,fix,all,none,,https://example.com/release-notes/commit/f2a9c31,miao,2026-11-21
+C-03,PR,#143,移除 v1 导出接口,旧的 /api/v1/export 路由下线，统一走 v2 报告接口。,breaking,api,breaking,调用 /api/v1/export 的脚本需改用 /api/v2/reports；旧接口在本版移除。,https://example.com/release-notes/PR-143,lin,2026-11-22
+C-04,PR,#144,配置键 EXPORT_DIR 更名为 REPORT_DIR,配置键统一为 REPORT_DIR；旧键不再读取，启动时给出迁移提示。,breaking,self_hosted,breaking,启动前把 .env 中的 EXPORT_DIR 改为 REPORT_DIR；未迁移时启动会给出明确报错。,https://example.com/release-notes/PR-144,miao,2026-11-23
+C-04,commit,e4b7d20,配置键 EXPORT_DIR 更名为 REPORT_DIR,配置键统一为 REPORT_DIR；旧键不再读取，启动时给出迁移提示。,breaking,self_hosted,breaking,启动前把 .env 中的 EXPORT_DIR 改为 REPORT_DIR；未迁移时启动会给出明确报错。,https://example.com/release-notes/commit/e4b7d20,miao,2026-11-23
+C-05,PR,#145,CSV 日期列统一为 ISO 8601,导出 CSV 的日期列统一写成 YYYY-MM-DD，避免不同地区格式混用。,breaking,all,breaking,依赖 DD/MM/YYYY 的下游脚本需改为 YYYY-MM-DD；仅影响导出文件，不改动库内记录。,https://example.com/release-notes/PR-145,yan,2026-11-24
+C-06,PR,#146,列表查询增加复合索引,为仓库、状态和更新时间增加复合索引，缩短大列表的首屏等待。,perf,self_hosted,none,,https://example.com/release-notes/PR-146,lin,2026-11-25
+C-07,PR,#147,补充 Docker 安装说明,,docs,self_hosted,none,,https://example.com/release-notes/PR-147,yan,2026-11-26
+C-08,PR,#148,升级 Markdown 渲染依赖,升级 Markdown 渲染库并锁定版本，降低长文本渲染失败概率。,internal,internal,none,,https://example.com/release-notes/PR-148,miao,2026-11-27
+C-09,PR,#149,空表格导出不再报错,没有命中行时仍生成表头，下载文件可正常打开。,fix,all,none,,https://example.com/release-notes/PR-149,lin,2026-11-28
+C-10,PR,#150,新增按标签筛选,改动列表可以按 feature、fix、breaking 等标签筛选。,feature,all,none,,https://example.com/release-notes/PR-150,yan,2026-11-29
+C-11,PR,#151,更新贡献指南,补充本地启动、样例数据和提交前检查步骤。,docs,internal,none,,https://example.com/release-notes/PR-151,miao,2026-11-30
+C-12,PR,#152,修正时间戳时区显示,列表时间按本机时区显示，导出文件保留 ISO 时间。,fix,all,none,,https://example.com/release-notes/PR-152,yan,2026-12-01

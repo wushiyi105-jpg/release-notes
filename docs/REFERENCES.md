@@ -4,19 +4,22 @@
 
 ## 1. Release Drafter · 任务结构
 
-- 项目：Release Drafter
-- 查阅时间：2026-11-28；只阅读功能说明、目录结构和与「发版说明」相关的公开文档，不复制源码。
-- 借鉴：任务对象分开、状态可追溯、结果能回到原始记录。
-- 本仓实现：用自有 `domain/` 规则重写，字段、页面、配色和导出均独立。
+- 仓库：https://github.com/release-drafter/release-drafter
+- 许可：ISC。
+- 查阅时间：2026-12-01；默认分支快照 `18706c7`。
+- 查阅范围：公开 README、配置说明和「按 PR 标签生成草稿、发布前人工确认」的任务结构。
+- 借鉴：把改动来源、分类和草稿/确认状态分开；同一改动保留来源；发布前必须人工核对。
+- 本仓实现：没有接入 GitHub API，也没有复制其配置或模板；用自有 CSV、`domain/release.py`、SQLite 发版稿和 Jinja 工作台重写。种子链接使用 `example.com` 明确标注为演示数据。
 
 ## 2. FastAPI 官方全栈项目 · 工程结构
 
 - 仓库：https://github.com/fastapi/full-stack-fastapi-template
 - 许可：MIT。
-- 查阅位置：`backend/app/api/`、`backend/app/tests/`、`.github/workflows/`（默认分支快照）。
-- 借鉴：路由只装配输入、用例承接业务、CI 锁依赖后跑检查。
-- 本仓实现：`domain/app/ports/adapters/iface` 分层，临时 SQLite 测试，`uv sync --locked`。
+- 查阅时间：2026-12-01；默认分支快照 `f8c6c14`。
+- 查阅范围：`backend/app/api/`、`backend/app/tests/`、`.github/workflows/`（公开默认分支快照）。
+- 借鉴：路由只装配输入、用例承接业务、测试用临时数据库、CI 锁依赖后依次跑检查。
+- 本仓实现：`domain / app / ports / adapters / iface` 分层；Web 与 CLI 共用 `store.current_release()`；测试使用临时 SQLite；CI 用 `uv sync --locked`、ruff、mypy、pip-audit、pytest 和空库迁移。
 
 ## 依赖许可
 
-FastAPI（MIT）、Uvicorn（BSD-3-Clause）、Jinja2（BSD-3-Clause）、SQLAlchemy（MIT）、Alembic（MIT）、Pydantic（MIT）、Typer（MIT）。无第三方图片、字体或数据集，界面使用系统字体。
+FastAPI（MIT）、Uvicorn（BSD-3-Clause）、Jinja2（BSD-3-Clause）、SQLAlchemy（MIT）、Alembic（MIT）、Pydantic（MIT）、Typer（MIT）、httpx（BSD-3-Clause）、cryptography（Apache-2.0 OR BSD-3-Clause）。无第三方图片、字体或数据集，界面使用系统字体。

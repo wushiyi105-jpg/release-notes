@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ rec.result.title }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head"><div><span class="rule">旧版记录 · {{ rec.created_at }}</span><h1>{{ rec.result.title }}</h1><p class="deck">{{ rec.result.summary }}</p></div><a class="btn ghost" href="/app/records">全部旧记录</a></header>
+  <section class="metrics">{% for metric in rec.result.metrics %}<div class="metric {{ metric.tone|default('') }}"><span>{{ metric.label }}</span><b>{{ metric.value }}</b></div>{% endfor %}</section>
+  {% for section in rec.result.sections %}
+  <section class="panel prose">
+    <h2>{{ section.heading }}</h2>
+    {% if section.type == 'table' %}
+      <div class="table-wrap"><table><thead><tr>{% for col in section.columns %}<th>{{ col }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
+    {% elif section.type == 'list' %}
+      <ul class="plain-list">{% for item in section['items'] %}<li>{{ item }}</li>{% endfor %}</ul>
+    {% else %}<p>{{ section.text }}</p>{% endif %}
+  </section>
+  {% endfor %}
+  <section class="panel"><div class="panel-head"><span class="eyebrow">旧版产物</span><span class="mono">{{ rec.result.artifact.filename }}</span></div><p class="fine">下载保留 v0.1.1 的 CSV 产物；新工作台请使用 <a class="textlink" href="/app">发版稿</a>。</p><a class="btn ghost" href="/app/records/{{ rec.id }}.csv">下载旧 CSV</a> <a class="btn ghost" href="/app/records/{{ rec.id }}.md">下载旧 Markdown</a></section>
+</main>
+{% endblock %}
+

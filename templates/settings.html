@@ -1,24 +1,21 @@
 {% extends "base.html" %}
 {% block title %}设置 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">本机设置</p>
-  <h1>先确认称呼和单位。</h1>
-  <p class="lede">这些设置只保存在本机 data/settings.json；模型 Key 单独加密，不写进这个文件的可读字段。</p>
-</section>
-<section class="grid two">
-  <article class="card">
-    <h2>工作资料</h2>
-    <form method="post" action="/app/settings">
-      <label>显示名<input name="display_name" value="{{ settings.display_name }}"></label>
-      <label>默认单位<input name="unit" value="{{ settings.unit }}"></label>
-      <div class="actionline"><button class="btn" type="submit">保存</button></div>
+<main class="shell" id="main">
+  <header class="page-head"><div><span class="rule">本机</span><h1>设置</h1><p class="deck">显示名和单位只影响页面文案；模型配置单独保存，Key 加密后落盘。</p></div></header>
+  <div class="settings-grid">
+    <form class="panel form-panel" method="post" action="/app/settings">
+      <div class="form-head"><h2>个人显示</h2></div>
+      <label class="field"><span>显示名</span><input name="display_name" value="{{ settings.get('display_name', '本机用户') }}"></label>
+      <label class="field"><span>数量单位</span><input name="unit" value="{{ settings.get('unit', '条') }}"></label>
+      <div class="form-actions"><button class="btn" type="submit">保存显示设置</button></div>
     </form>
-  </article>
-  <article class="card">
-    <div class="cardhead"><h2>模型连接</h2><a class="textlink" href="/app/settings/ai">打开模型设置</a></div>
-    <p class="muted">{% if ai.configured %}已配置 {{ ai.model }}{% if ai.verified %}，已验证{% endif %}。{% else %}尚未配置完整。{% endif %}</p>
-    <p class="muted">Key 以 Fernet 密文保存，页面只显示末四位。</p>
-  </article>
-</section>
+    <section class="panel help-panel">
+      <span class="eyebrow">模型</span><h2>AI 只做字段草稿</h2>
+      <p class="fine">当前状态：<b>{{ '已配置' if ai.configured else '未配置' }}</b>{% if ai.model %} · 模型 {{ ai.model }}{% endif %}</p>
+      <a class="btn ghost" href="/app/settings/ai">打开模型设置</a>
+      <div class="note-block"><b>不会自动发生什么</b><p>不会把模型输出直接写进正式发版稿；不会替你点确认；不会上传来源 CSV，除非你在 AI 助手里主动提交。</p></div>
+    </section>
+  </div>
+</main>
 {% endblock %}

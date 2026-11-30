@@ -1,0 +1,110 @@
+[
+  {
+    "innerWidth": 1280,
+    "clientWidth": 1280,
+    "scrollWidth": 1280,
+    "bodyScrollWidth": 1280,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "landing-1280"
+  },
+  {
+    "innerWidth": 768,
+    "clientWidth": 768,
+    "scrollWidth": 768,
+    "bodyScrollWidth": 768,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "landing-768"
+  },
+  {
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "landing-390"
+  },
+  {
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "bodyScrollWidth": 360,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "landing-360"
+  },
+  {
+    "innerWidth": 1280,
+    "clientWidth": 1280,
+    "scrollWidth": 1280,
+    "bodyScrollWidth": 1280,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "workbench-1280"
+  },
+  {
+    "innerWidth": 768,
+    "clientWidth": 768,
+    "scrollWidth": 768,
+    "bodyScrollWidth": 768,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "workbench-768"
+  },
+  {
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "workbench-390"
+  },
+  {
+    "innerWidth": 360,
+    "clientWidth": 360,
+    "scrollWidth": 360,
+    "bodyScrollWidth": 360,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "workbench-360"
+  },
+  {
+    "innerWidth": 1280,
+    "clientWidth": 1280,
+    "scrollWidth": 1280,
+    "bodyScrollWidth": 1280,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "import-1280"
+  },
+  {
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "tableScrollWidth": null,
+    "tableClientWidth": null,
+    "name": "import-390"
+  },
+  {
+    "innerWidth": 1280,
+    "clientWidth": 1280,
+    "scrollWidth": 1280,
+    "bodyScrollWidth": 1280,
+    "tableScrollWidth": 1182,
+    "tableClientWidth": 1182,
+    "name": "export-1280"
+  },
+  {
+    "innerWidth": 390,
+    "clientWidth": 390,
+    "scrollWidth": 390,
+    "bodyScrollWidth": 390,
+    "tableScrollWidth": 620,
+    "tableClientWidth": 324,
+    "name": "export-390"
+  }
+]

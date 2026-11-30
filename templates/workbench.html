@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}{% if release %}{{ release.version }} · {{ p.cn }}{% else %}{{ p.cn }}{% endif %}{% endblock %}
+{% block body %}
+<main class="shell release-shell" id="main">
+{% if not release %}
+  <section class="empty-hero">
+    <span class="rule">{{ p.cn }}</span>
+    <h1>还没有发版稿。</h1>
+    <p class="deck">先导入一批提交或 PR CSV；系统会合并重复来源，把缺说明和兼容变更单独标出来。</p>
+    <div class="cta-row"><a class="btn" href="/app/import">导入第一批改动</a><a class="btn ghost" href="/app/records">打开旧版记录</a></div>
+  </section>
+{% else %}
+  <header class="release-hero">
+    <div class="release-title">
+      <span class="eyebrow">当前版本 · {{ release.status|status }} · r{{ release.revision }}</span>
+      <h1><span class="version">{{ release.version }}</span>{{ release.title }}</h1>
+      <p class="release-meta">来源区间 {{ release.source_range or '未登记' }} · 上一版 {{ release.previous_version or '未登记' }} · 计划发布 {{ release.planned_date or '待定' }}</p>
+    </div>
+    <div class="release-actions">
+      <a class="btn ghost mobile-only" href="#preview">看预览</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/export">导出双版本</a>
+      {% if release.status == 'draft' %}
+      <form method="post" action="/app/releases/{{ release.id }}/confirm">
+        <input type="hidden" name="base_revision" value="{{ release.revision }}">
+        <button class="btn" type="submit" {% if release.stats.blockers %}disabled title="先处理发布检查中的未完成项"{% endif %}>确认这版</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+
+  {% if saved %}
+    <div class="notice ok" role="status">已保存{% if saved.startswith('change-r') %}，当前 revision 已推进；{% elif saved.startswith('confirmed-r') %}，这份发版稿已锁定；{% else %}；{% endif %}下面的内容已按最新状态重读。</div>
+  {% endif %}
+  {% if error %}
+    <div class="alert" role="alert"><b>{{ error }}</b>{% if blockers %}<ul>{% for item in blockers %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}</div>
+  {% endif %}
+
+  <section class="metrics" aria-label="版本摘要">
+    <div class="metric"><span>来源记录</span><b>{{ release.stats.source_count }}</b><small>合并 {{ release.stats.merged_count }} 条</small></div>
+    <div class="metric"><span>独立改动</span><b>{{ release.stats.total }}</b><small>用户可见 {{ release.stats.visible }}</small></div>
+    <div class="metric warn"><span>兼容提醒</span><b>{{ release.stats.compat }}</b><small>确认前逐条写清</small></div>
+    <div class="metric {{ 'bad' if release.stats.needs_review else 'good' }}"><span>待补说明</span><b>{{ release.stats.needs_review }}</b><small>{% if release.stats.needs_review %}会拦住确认{% else %}可以确认{% endif %}</small></div>
+  </section>
+
+  <div class="release-grid">
+    <section class="source-pane" aria-labelledby="source-title">
+      <div class="pane-head">
+        <div><span class="eyebrow">原始顺序</span><h2 id="source-title">改动来源</h2></div>
+        <div class="pane-tools"><span class="muted">{{ release.stats.source_count }} 条记录</span><a class="textlink" href="/app/import">+ 导入</a></div>
+      </div>
+      <p class="pane-hint">同一个 change_id 的多个 PR / 提交会合并成一条；展开后仍能逐个来源核对。先在这里看原始说明，再看右侧的用户版措辞。</p>
+
+      {% for change in release.changes %}
+      <details class="change-card {{ change.status }}" {% if loop.first %}open{% endif %}>
+        <summary>
+          <span class="change-no mono">{{ change.change_key }}</span>
+          <span class="change-title">{{ change.title }}</span>
+          <span class="pill cat">{{ change.category|cat }}</span>
+          {% if change.compat != 'none' %}<span class="pill compat">{{ change.compat|compat }}</span>{% endif %}
+          <span class="pill {{ change.status }}">{{ change.status|status }}</span>
+          {% if change.refs|length > 1 %}<span class="merge-mark">合并 {{ change.refs|length }}</span>{% endif %}
+        </summary>
+        <div class="change-body">
+          <p class="change-desc">{{ change.description or '还没有原始说明。这条会留在待补列表里，确认前必须补齐。' }}</p>
+          {% if change.compat != 'none' %}
+            <div class="compat-note"><b>升级前要做什么</b><span>{{ change.compat_note or '兼容说明为空；请补一句可执行的升级动作。' }}</span></div>
+          {% endif %}
+          <div class="ref-list">
+            <span class="eyebrow">来源</span>
+            {% for ref in change.refs %}
+              <a class="ref" href="{{ ref.url or '#' }}" target="_blank" rel="noreferrer"><span class="ref-kind">{{ ref.kind }}</span><span class="mono">{{ ref.source_id }}</span><span class="ref-title">{{ ref.title }}</span><span class="ref-meta">{{ ref.author }}{% if ref.source_date %} · {{ ref.source_date }}{% endif %}</span></a>
+            {% endfor %}
+          </div>
+          <div class="change-actions">
+            <span class="muted">影响：{{ change.impact|impact }}</span>
+            {% if release.status == 'draft' %}<a class="btn small ghost" href="/app/releases/{{ release.id }}/changes/{{ change.id }}">编辑措辞</a>{% else %}<span class="muted">已锁定，只读</span>{% endif %}
+          </div>
+        </div>
+      </details>
+      {% endfor %}
+    </section>
+
+    <aside class="preview-pane" id="preview" aria-labelledby="preview-title">
+      <div class="preview-sticky">
+        <div class="preview-head">
+          <div><span class="eyebrow">用户版预览</span><h2 id="preview-title">{{ release.title }}</h2></div>
+          <span class="version-tag">{{ release.version }}</span>
+        </div>
+        <p class="preview-meta">{{ release.planned_date or '发布日期待定' }} · 来源 {{ release.source_range or '未登记' }}</p>
+
+        {% if compat_changes %}
+        <div class="preview-section compat-preview">
+          <h3>升级前请确认</h3>
+          {% for change in compat_changes %}
+            <div class="compat-item"><b>{{ change.title }}</b><p>{{ change.compat_note }}</p><span class="fine">{{ change.change_key }} · {{ change.category|cat }}</span></div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% for category, items in groups %}
+        <div class="preview-section">
+          <h3>{{ category|cat }}</h3>
+          {% for change in items %}
+            <article class="preview-item">
+              <h4>{{ change.title }}</h4>
+              <p>{{ change.user_text or change.description }}</p>
+              <div class="preview-source">{{ change|sources }}</div>
+            </article>
+          {% endfor %}
+        </div>
+        {% endfor %}
+        {% if not groups %}<p class="empty">这一版还没有已纳入的用户可见改动。</p>{% endif %}
+
+        <div class="publish-check">
+          <div class="check-head"><span class="eyebrow">发布检查</span><span class="pill {{ 'bad' if release.stats.blockers else 'good' }}">{{ '有阻塞' if release.stats.blockers else '可确认' }}</span></div>
+          {% if release.stats.blockers %}
+            <ul>{% for item in release.stats.blockers %}<li>{{ item }}</li>{% endfor %}</ul>
+            <p class="fine">先修完这些项，再回到顶部确认；本轮不会自动放行。</p>
+          {% else %}
+            <p class="fine">来源、分类、兼容说明与待补项都已通过本地校验。确认后这份版本会锁定，导出文件仍可回访。</p>
+          {% endif %}
+          <a class="textlink" href="/app/releases/{{ release.id }}/export">打开导出页 →</a>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="release-footer">
+    <a class="textlink" href="/app/releases">全部版本 →</a>
+    <a class="textlink" href="/app/import">导入下一版 →</a>
+  </section>
+{% endif %}
+</main>
+{% endblock %}
+

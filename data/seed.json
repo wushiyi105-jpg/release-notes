@@ -1,0 +1,462 @@
+{
+  "releases": [
+    {
+      "id": "REL-20261205",
+      "version": "v0.3.0",
+      "title": "更清楚的导出，更稳妥的升级",
+      "status": "draft",
+      "revision": 4,
+      "previous_version": "v0.2.4",
+      "planned_date": "2026-12-05",
+      "source_range": "2026-11-18..2026-12-01",
+      "created_at": "2026-12-01T09:10:00+08:00",
+      "updated_at": "2026-12-01T10:20:00+08:00",
+      "changes": [
+        {
+          "change_key": "C-01",
+          "title": "批量筛选后一次导出",
+          "description": "在改动列表选好筛选条件后，可以直接导出全部命中行，不用逐页复制。",
+          "category": "feature",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "现在可以先筛选，再一次导出全部结果，不用逐页操作。",
+          "maintainer_text": "导出入口复用当前筛选参数，保持原分页顺序；空结果仍生成表头。",
+          "status": "included",
+          "sort_order": 1,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#141",
+              "url": "https://example.com/release-notes/PR-141",
+              "title": "feat: export filtered rows in one pass",
+              "author": "lin",
+              "source_date": "2026-11-20"
+            }
+          ]
+        },
+        {
+          "change_key": "C-02",
+          "title": "修复登录超时后的重复提示",
+          "description": "登录超时只显示一次提示；再次触发时复用同一个待登录状态，不再叠加消息。",
+          "category": "fix",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "登录超时后只提示一次，返回登录页即可继续；不会再叠加多条相同提示。",
+          "maintainer_text": "超时提示按会话去重，只在首次中断时写入活动记录。",
+          "status": "included",
+          "sort_order": 2,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#142",
+              "url": "https://example.com/release-notes/PR-142",
+              "title": "fix: dedupe auth timeout notices",
+              "author": "miao",
+              "source_date": "2026-11-21"
+            },
+            {
+              "kind": "commit",
+              "source_id": "f2a9c31",
+              "url": "https://example.com/release-notes/commit/f2a9c31",
+              "title": "fix: reuse pending auth notice",
+              "author": "miao",
+              "source_date": "2026-11-21"
+            }
+          ]
+        },
+        {
+          "change_key": "C-03",
+          "title": "移除 v1 导出接口",
+          "description": "旧的 /api/v1/export 路由下线，统一走 v2 报告接口。",
+          "category": "breaking",
+          "impact": "api",
+          "compat": "breaking",
+          "compat_note": "调用 /api/v1/export 的脚本需改用 /api/v2/reports；旧接口在本版移除。",
+          "user_text": "v1 导出接口已移除。仍在调用 `/api/v1/export` 的脚本需要改用 `/api/v2/reports`。",
+          "maintainer_text": "删除 v1 路由与兼容分支；v2 保留原字段并新增 scope 参数。",
+          "status": "included",
+          "sort_order": 3,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#143",
+              "url": "https://example.com/release-notes/PR-143",
+              "title": "refactor!: remove legacy export endpoint",
+              "author": "lin",
+              "source_date": "2026-11-22"
+            }
+          ]
+        },
+        {
+          "change_key": "C-04",
+          "title": "配置键 EXPORT_DIR 更名为 REPORT_DIR",
+          "description": "配置键统一为 REPORT_DIR；旧键不再读取，启动时给出迁移提示。",
+          "category": "breaking",
+          "impact": "self_hosted",
+          "compat": "breaking",
+          "compat_note": "启动前把 .env 中的 EXPORT_DIR 改为 REPORT_DIR；未迁移时启动会给出明确报错。",
+          "user_text": "配置键 `EXPORT_DIR` 更名为 `REPORT_DIR`，启动前请同步修改 `.env`。",
+          "maintainer_text": "环境变量读取只保留 REPORT_DIR；旧键存在时输出迁移错误而不是静默回退。",
+          "status": "included",
+          "sort_order": 4,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#144",
+              "url": "https://example.com/release-notes/PR-144",
+              "title": "refactor!: rename export directory setting",
+              "author": "miao",
+              "source_date": "2026-11-23"
+            },
+            {
+              "kind": "commit",
+              "source_id": "e4b7d20",
+              "url": "https://example.com/release-notes/commit/e4b7d20",
+              "title": "chore: fail fast on legacy export dir",
+              "author": "miao",
+              "source_date": "2026-11-23"
+            }
+          ]
+        },
+        {
+          "change_key": "C-05",
+          "title": "CSV 日期列统一为 ISO 8601",
+          "description": "导出 CSV 的日期列统一写成 YYYY-MM-DD，避免不同地区格式混用。",
+          "category": "breaking",
+          "impact": "all",
+          "compat": "breaking",
+          "compat_note": "依赖 DD/MM/YYYY 的下游脚本需改为 YYYY-MM-DD；仅影响导出文件，不改动库内记录。",
+          "user_text": "导出的日期列统一为 `YYYY-MM-DD`；只影响 CSV，不改动已保存记录。",
+          "maintainer_text": "CSV 序列化统一 ISO 日期；页面显示仍跟随本机设置。",
+          "status": "included",
+          "sort_order": 5,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#145",
+              "url": "https://example.com/release-notes/PR-145",
+              "title": "refactor: serialize dates as iso 8601",
+              "author": "yan",
+              "source_date": "2026-11-24"
+            }
+          ]
+        },
+        {
+          "change_key": "C-06",
+          "title": "列表查询增加复合索引",
+          "description": "为仓库、状态和更新时间增加复合索引，缩短大列表的首屏等待。",
+          "category": "perf",
+          "impact": "self_hosted",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "大列表查询更快，数据量增长后翻页等待更短。",
+          "maintainer_text": "新增索引 (repo_id, status, updated_at)；迁移只加索引，不改数据。",
+          "status": "included",
+          "sort_order": 6,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#146",
+              "url": "https://example.com/release-notes/PR-146",
+              "title": "perf: add composite index for release list",
+              "author": "lin",
+              "source_date": "2026-11-25"
+            }
+          ]
+        },
+        {
+          "change_key": "C-07",
+          "title": "补充 Docker 安装说明",
+          "description": "",
+          "category": "docs",
+          "impact": "self_hosted",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "",
+          "maintainer_text": "",
+          "status": "needs_review",
+          "sort_order": 7,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#147",
+              "url": "https://example.com/release-notes/PR-147",
+              "title": "docs: docker install notes",
+              "author": "yan",
+              "source_date": "2026-11-26"
+            }
+          ]
+        },
+        {
+          "change_key": "C-08",
+          "title": "升级 Markdown 渲染依赖",
+          "description": "升级 Markdown 渲染库并锁定版本，降低长文本渲染失败概率。",
+          "category": "internal",
+          "impact": "internal",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "",
+          "maintainer_text": "依赖从 3.2 升到 3.4；只影响维护者构建，不改用户可见字段。",
+          "status": "included",
+          "sort_order": 8,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#148",
+              "url": "https://example.com/release-notes/PR-148",
+              "title": "chore: upgrade markdown renderer",
+              "author": "miao",
+              "source_date": "2026-11-27"
+            }
+          ]
+        },
+        {
+          "change_key": "C-09",
+          "title": "空表格导出不再报错",
+          "description": "没有命中行时仍生成表头，下载文件可正常打开。",
+          "category": "fix",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "空表格也能正常导出，不再返回 500。",
+          "maintainer_text": "CSV 写入前先写表头，空数据不进入行循环。",
+          "status": "included",
+          "sort_order": 9,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#149",
+              "url": "https://example.com/release-notes/PR-149",
+              "title": "fix: export empty table with header",
+              "author": "lin",
+              "source_date": "2026-11-28"
+            }
+          ]
+        },
+        {
+          "change_key": "C-10",
+          "title": "新增按标签筛选",
+          "description": "改动列表可以按 feature、fix、breaking 等标签筛选。",
+          "category": "feature",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "改动列表可以按标签筛选，快速找到修复或兼容项。",
+          "maintainer_text": "筛选只改变视图，不改变导出范围；选中项仍以整版为准。",
+          "status": "included",
+          "sort_order": 10,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#150",
+              "url": "https://example.com/release-notes/PR-150",
+              "title": "feat: filter changes by category",
+              "author": "yan",
+              "source_date": "2026-11-29"
+            }
+          ]
+        },
+        {
+          "change_key": "C-11",
+          "title": "更新贡献指南",
+          "description": "补充本地启动、样例数据和提交前检查步骤。",
+          "category": "docs",
+          "impact": "internal",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "贡献指南补充本地启动和样例数据说明。",
+          "maintainer_text": "新增 uv sync、seed、pytest 三条命令和样例来源说明。",
+          "status": "included",
+          "sort_order": 11,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#151",
+              "url": "https://example.com/release-notes/PR-151",
+              "title": "docs: refresh contributor guide",
+              "author": "miao",
+              "source_date": "2026-11-30"
+            }
+          ]
+        },
+        {
+          "change_key": "C-12",
+          "title": "修正时间戳时区显示",
+          "description": "列表时间按本机时区显示，导出文件保留 ISO 时间。",
+          "category": "fix",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "时间戳按本地时区显示，跨时区核对不再差一小时。",
+          "maintainer_text": "页面格式化使用本地时区；导出 JSON 保留带偏移的 ISO 字符串。",
+          "status": "included",
+          "sort_order": 12,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#152",
+              "url": "https://example.com/release-notes/PR-152",
+              "title": "fix: format timestamps in local timezone",
+              "author": "yan",
+              "source_date": "2026-12-01"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "REL-20261121",
+      "version": "v0.2.4",
+      "title": "导出稳定性与安装修复",
+      "status": "confirmed",
+      "revision": 3,
+      "previous_version": "v0.2.3",
+      "planned_date": "2026-11-21",
+      "source_range": "2026-11-05..2026-11-18",
+      "created_at": "2026-11-18T16:00:00+08:00",
+      "updated_at": "2026-11-21T09:30:00+08:00",
+      "changes": [
+        {
+          "change_key": "P-01",
+          "title": "导出大文件不再中断",
+          "description": "分块写入导出文件，避免一次性占用过多内存。",
+          "category": "fix",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "大文件导出会分块写入，不再中途断开。",
+          "maintainer_text": "导出改为生成器流式写入，峰值内存下降。",
+          "status": "included",
+          "sort_order": 1,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#128",
+              "url": "https://example.com/release-notes/PR-128",
+              "title": "fix: stream large export files",
+              "author": "lin",
+              "source_date": "2026-11-08"
+            }
+          ]
+        },
+        {
+          "change_key": "P-02",
+          "title": "新增仅导出当前筛选",
+          "description": "导出时只写当前筛选命中的行。",
+          "category": "feature",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "可以只导出当前筛选结果，不再把整张表带走。",
+          "maintainer_text": "导出入口接收筛选签名，默认保持旧行为。",
+          "status": "included",
+          "sort_order": 2,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#129",
+              "url": "https://example.com/release-notes/PR-129",
+              "title": "feat: export current filter",
+              "author": "miao",
+              "source_date": "2026-11-10"
+            }
+          ]
+        },
+        {
+          "change_key": "P-03",
+          "title": "空表格导出修复",
+          "description": "没有数据时仍输出表头。",
+          "category": "fix",
+          "impact": "all",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "没有命中行时也会生成表头，文件仍可打开。",
+          "maintainer_text": "空数据分支写表头后返回。",
+          "status": "included",
+          "sort_order": 3,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#130",
+              "url": "https://example.com/release-notes/PR-130",
+              "title": "fix: empty export header",
+              "author": "yan",
+              "source_date": "2026-11-12"
+            }
+          ]
+        },
+        {
+          "change_key": "P-04",
+          "title": "安装说明补充 Windows 路径",
+          "description": "补充 PowerShell 下的路径写法和常见错误。",
+          "category": "docs",
+          "impact": "self_hosted",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "安装说明补了 Windows 路径示例。",
+          "maintainer_text": "新增 PowerShell 代码块和路径报错排查。",
+          "status": "included",
+          "sort_order": 4,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#131",
+              "url": "https://example.com/release-notes/PR-131",
+              "title": "docs: windows install path",
+              "author": "miao",
+              "source_date": "2026-11-14"
+            }
+          ]
+        },
+        {
+          "change_key": "P-05",
+          "title": "命令行 --all 改为 --scope all",
+          "description": "命令行参数合并为 scope，旧参数保留一次警告。",
+          "category": "breaking",
+          "impact": "api",
+          "compat": "breaking",
+          "compat_note": "脚本中的 --all 改为 --scope all；本版仍接受旧参数但会打印迁移警告。",
+          "user_text": "命令行 `--all` 改为 `--scope all`；旧参数本版仍可用，但会提示迁移。",
+          "maintainer_text": "Typer 入口把 --all 映射到 scope=all，并在 stderr 打印一次性警告。",
+          "status": "included",
+          "sort_order": 5,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#132",
+              "url": "https://example.com/release-notes/PR-132",
+              "title": "refactor: scope command option",
+              "author": "lin",
+              "source_date": "2026-11-16"
+            }
+          ]
+        },
+        {
+          "change_key": "P-06",
+          "title": "升级 SQLite 驱动",
+          "description": "驱动升级到修复版，保持数据库文件兼容。",
+          "category": "internal",
+          "impact": "internal",
+          "compat": "none",
+          "compat_note": "",
+          "user_text": "",
+          "maintainer_text": "驱动升级，未修改表结构；旧库打开测试通过。",
+          "status": "included",
+          "sort_order": 6,
+          "refs": [
+            {
+              "kind": "PR",
+              "source_id": "#133",
+              "url": "https://example.com/release-notes/PR-133",
+              "title": "chore: bump sqlite driver",
+              "author": "miao",
+              "source_date": "2026-11-17"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

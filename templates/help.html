@@ -1,13 +1,20 @@
 {% extends "base.html" %}
 {% block title %}帮助 · {{ p.name }}{% endblock %}
 {% block body %}
-<main class="shell narrow">
-  <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
+<main class="shell narrow" id="main">
+  <header class="page-head"><div><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1><p class="deck">核心路径只有一条：导入来源 → 核对分类和兼容 → 确认版本 → 导出双版本。</p></div></header>
+
+  <section class="panel prose">
+    <h2>1. 导入</h2>
+    <p>在「导入改动」填版本号、标题和 CSV。一个 <span class="mono">change_id</span> 可以出现多行，系统会把它们合并为一条改动，但保留每个 PR / 提交链接。没有原始说明或兼容说明的改动会显示「待补说明」，并拦住确认。</p>
+    <h2>2. 核对</h2>
+    <p>点开左侧改动卡片，能看到原始说明、来源标题、作者和日期；点「编辑措辞」改用户版说明。保存会推进整版 revision；如果你打开的是旧页面，会返回 409，并明确告诉你没有覆盖任何数据。</p>
+    <h2>3. 确认与导出</h2>
+    <p>发布检查没有阻塞后才能确认。确认后版本只读，但用户版、维护者版、CSV、manifest 和 ZIP 仍可下载。ZIP 内部带固定时间戳，同一数据库状态重复导出字节一致。</p>
+    <h2>4. 旧版记录</h2>
+    <p>v0.1.1 的采购发版说明记录保留在 <a class="textlink" href="/app/records">旧版记录</a>；新工作台不读取旧记录，也不会静默改写它们。</p>
+    <h2 id="project-author">作者</h2>
+    <p>罗之之 · 17382987315。产品为本地单机工具；模型 Key 由使用者自行配置。</p>
   </section>
 </main>
 {% endblock %}

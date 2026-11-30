@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}导入改动 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">从提交和 PR 开始</span><h1>导入一批改动</h1><p class="deck">CSV 里一个 change_id 可以有多行来源；系统合并重复、保留每个链接，并把缺说明与兼容变更单独标出来。</p></div>
+    <a class="btn ghost" href="/app">回到工作台</a>
+  </header>
+
+  {% if error %}<div class="alert" role="alert"><b>{{ error }}</b><p>修正后再提交；当前填写的内容没有丢失。</p></div>{% endif %}
+  {% if draft %}<div class="notice ok">已带入 AI 草稿 <span class="mono">{{ draft.id }}</span>；每个字段仍需你核对后才会写入正式发版稿。</div>{% endif %}
+
+  <div class="import-grid">
+    <form class="panel form-panel" method="post" action="/app/import" enctype="multipart/form-data">
+      <div class="form-head"><h2>版本与来源</h2><button class="btn ghost small" type="button" id="fill-sample">填入样例</button></div>
+      <div class="field-grid">
+        {% for field in p.fields if field.name != 'changes' %}
+        <label class="field"><span>{{ field.label }}</span><input name="{{ field.name }}" value="{{ values.get(field.name, '') }}" placeholder="{{ field.placeholder }}" autocomplete="off"></label>
+        {% endfor %}
+      </div>
+      <label class="field"><span>{{ p.fields[-1].label }}</span><textarea name="changes" rows="16" spellcheck="false">{{ source_text }}</textarea></label>
+      <label class="field file-field"><span>或选择 CSV 文件（UTF-8，≤1 MB；文件优先于文本框）</span><input type="file" name="changes_file" accept=".csv,text/csv"></label>
+      <div class="form-actions"><button class="btn" type="submit">解析并生成发版稿</button><span class="fine">只写本地 SQLite；不会自动发布到 GitHub。</span></div>
+    </form>
+
+    <aside class="panel help-panel">
+      <span class="eyebrow">最小 CSV</span>
+      <h2>列名要齐</h2>
+      <p class="fine"><span class="mono">change_id,source_kind,source_id,title,description,category,impact,compat,url</span> 必填；<span class="mono">compat_note,author,source_date</span> 可选。</p>
+      <ul class="plain-list">
+        <li><b>同一 change_id</b> 多行 = 同一改动多个来源，合并为一条。</li>
+        <li><b>category</b>：breaking / feature / fix / perf / docs / internal。</li>
+        <li><b>compat</b>：none / breaking / deprecated；breaking 要写升级动作。</li>
+        <li><b>示例 CSV</b> 是右侧样例按钮填入的 14 行来源，会得到 12 条改动。</li>
+      </ul>
+      <div class="note-block"><b>不会自动发生什么</b><p>不会替你判断“能不能发”，不会创建 GitHub Release，也不会把模型输出直接写进正式稿。</p></div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+const sample = {{ p.sample|tojson }};
+document.getElementById('fill-sample').addEventListener('click', () => {
+  for (const [name, value] of Object.entries(sample)) {
+    const el = document.querySelector(`[name="${name}"]`);
+    if (el) el.value = value;
+  }
+});
+</script>
+{% endblock %}

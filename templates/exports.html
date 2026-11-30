@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}导出 {{ release.version }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">{{ release.version }} · {{ release.status|status }}</span><h1>双版本导出</h1><p class="deck">用户版只保留可读结论和升级动作；维护者版保留全部来源、内部改动和发布阻塞。两份文件来自同一次计算。</p></div>
+    <a class="btn ghost" href="/app/releases/{{ release.id }}">回到发版稿</a>
+  </header>
+
+  <div class="export-actions panel">
+    <div><span class="eyebrow">打包</span><h2>{{ release.version }}-{{ release.title }}</h2><p class="fine">ZIP {{ pack_size }} bytes · 含 user-notes.md、maintainer-notes.md、changes.csv、source-changes.csv、manifest.json、SHA256SUMS.txt</p></div>
+    <div class="button-row">
+      <a class="btn" href="/app/releases/{{ release.id }}/export/release-pack.zip">下载 ZIP</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/export/user.md">用户版 .md</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/export/maintainer.md">维护者版 .md</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/export/changes.csv">改动 .csv</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/export/manifest.json">manifest.json</a>
+    </div>
+  </div>
+
+  <div class="export-grid">
+    <section class="panel export-panel">
+      <div class="panel-head"><span class="eyebrow">用户版</span><span class="mono">user-notes.md</span></div>
+      <pre class="export-preview">{{ files['user-notes.md'] }}</pre>
+    </section>
+    <section class="panel export-panel">
+      <div class="panel-head"><span class="eyebrow">维护者版</span><span class="mono">maintainer-notes.md</span></div>
+      <pre class="export-preview">{{ files['maintainer-notes.md'] }}</pre>
+    </section>
+  </div>
+
+  <section class="panel file-panel">
+    <div class="panel-head"><h2>文件清单</h2><span class="fine">SHA-256 已逐文件计算</span></div>
+    <div class="table-wrap"><table class="file-table"><thead><tr><th>文件</th><th>字节</th><th>SHA-256</th></tr></thead><tbody>
+      {% for name in ['user-notes.md','maintainer-notes.md','changes.csv','source-changes.csv','manifest.json','SHA256SUMS.txt'] %}
+      <tr><td class="mono">{{ name }}</td><td>{{ sizes[name] }}</td><td class="mono hash">{{ hashes[name] }}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+    <p class="fine">ZIP 内部使用固定时间戳与排序；同一数据库状态重跑两次应得到相同字节。</p>
+  </section>
+</main>
+{% endblock %}

@@ -1,5 +1,21 @@
 # 变更记录
 
+## 0.1.2 · 2026-12-01
+
+- 从 v0.1.1 的「采购发版说明 CSV 对齐器」重做为「改动来源 → 分类/兼容核对 → 用户版与维护者版发版稿 → 可追溯导出」工作台。
+- 新增 `release_notes/domain/release.py`：CSV 解析、按 `change_id` 合并、分类/影响/兼容规范化、字段校验、统计与阻塞项、双版本 Markdown、两张 CSV、manifest、确定性 ZIP 和 SHA-256。
+- 种子库改为两条发版稿：`v0.3.0` draft（14 来源 → 12 改动，合并 2，用户可见 10，兼容 3，待补 1，内部 1，阻塞 1）与 `v0.2.4` confirmed。
+- SQLite 新增 `releases`、`changes`、`source_refs`、`release_exports`、`activity_log`、`assistant_drafts` 表；迁移 `0002` 保留旧 `records` 表。
+- 工作台改为左侧来源/改动、右侧用户版 sticky 预览；新增版本档案、导入、改动编辑、确认、导出、AI 助手、模型设置、个人、帮助、旧版兼容和 400/404/409 页面。
+- 导出 7 个真实文件：用户版、维护者版、changes CSV、source-changes CSV、manifest、固定时间戳 ZIP、SHA256SUMS；同状态两次导出字节一致。
+- 兼容提醒单独成块；`compat=breaking` 必须有升级动作，`status=included` 必须有原始说明和用户版说明，否则标 `needs_review` 并拦住确认。
+- 用户版排除 `internal` 和 `needs_review`；维护者版保留全量、内部项和阻塞项。
+- 重写响应式 CSS：米白/墨绿/铁锈红、纸质卡片、深色导航、1280/768/390/360 四档；修复 import/export 横向溢出和手机端胶囊按钮被拉满的问题。
+- 证据脚本改为真实 Chromium 抓 26 张截图、12 条宽度指标和 390×844 8 帧 GIF；真实 409 由旧页面提交触发，不覆盖数据。
+- 测试 32 passed、coverage 80.80%、mypy 21 source files 通过、ruff 通过；Python 3.10.22 同套 32 passed。
+- 依赖升级到 `cryptography 50.0.2`、`pytest 9.2.0`，`pip-audit` 无已知漏洞。
+- 新增 Dockerfile、`.dockerignore` 与 CI：3.10/3.12 矩阵、ruff/mypy/pip-audit/pytest+coverage、空库迁移、种子/doctor、导出断言、Docker health、tag GHCR 与 Release 资产。
+
 ## 0.1.1 · 2026-11-29
 
 - 新增独立模型设置页 `/app/settings/ai`：OpenAI 兼容 Base URL、模型名、Key；Key 以 Fernet 密文本机保存，页面只显示末四位。

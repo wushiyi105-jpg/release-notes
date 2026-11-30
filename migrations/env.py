@@ -1,3 +1,4 @@
+import os
 from logging.config import fileConfig
 from pathlib import Path
 
@@ -10,8 +11,12 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-DB = Path(__file__).resolve().parents[1] / "data" / "release-notes.db"
-config.set_main_option("sqlalchemy.url", f"sqlite:///{DB}")
+ROOT = Path(__file__).resolve().parents[1]
+raw_db = os.getenv("RELEASE_NOTES_DB", str(ROOT / "data" / "release-notes.db"))
+DB = Path(raw_db)
+if not DB.is_absolute():
+    DB = ROOT / DB
+config.set_main_option("sqlalchemy.url", f"sqlite:///{DB.as_posix()}")
 target_metadata = Base.metadata
 
 

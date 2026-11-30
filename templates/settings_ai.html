@@ -1,41 +1,28 @@
 {% extends "base.html" %}
 {% block title %}模型设置 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">模型设置 · 只存本机</p>
-  <h1>接自己的模型，Key 不落明文。</h1>
-  <p class="lede">支持 OpenAI 兼容的 /chat/completions。保存只写加密设置，不发请求；测试连接才发一次最小请求。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>当前状态</h2><a class="textlink" href="/app/assistant">去 AI 助手</a></div>
-    <dl class="kv">
-      <dt>状态</dt><dd>{% if ai.configured %}已配置{% else %}未配置完整{% endif %}</dd>
-      <dt>Base URL</dt><dd>{{ ai.base_url or '未填写' }}</dd>
-      <dt>模型</dt><dd>{{ ai.model or '未填写' }}</dd>
-      <dt>Key</dt><dd>{{ ai.key_mask }}</dd>
-      <dt>最近测试</dt><dd>{% if ai.verified %}通过 {{ ai.last_test_at }}{% elif ai.last_test_error %}<span class="bad">{{ ai.last_test_error }}</span>{% else %}未验证{% endif %}</dd>
-    </dl>
-    <p class="muted">真实模型连接需你提供自己的 Key；本项目不会用开发者 Key 代验。</p>
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-    {% if saved %}<p class="notice ok">已保存；尚未测试连接。</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <h2>替换配置</h2>
-    <form method="post" action="/app/settings/ai">
-      <label>Base URL<input name="base_url" value="{{ ai.base_url }}" placeholder="https://api.example.com/v1"></label>
-      <label>模型名<input name="model" value="{{ ai.model }}" placeholder="model-name"></label>
-      <label>API Key<input name="api_key" type="password" autocomplete="off" placeholder="留空表示保留现有 Key"></label>
-      <div class="actionline"><button class="btn" type="submit">保存配置</button></div>
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">只存本机</span><h1>模型设置</h1><p class="deck">OpenAI 兼容接口，用于把原始文字提取成字段候选。Key 由本机加密后落盘，页面不显示明文。</p></div>
+    <a class="btn ghost" href="/app/assistant">回到 AI 草稿</a>
+  </header>
+  {% if error %}<div class="alert" role="alert"><b>{{ error }}</b></div>{% endif %}
+  {% if saved %}<div class="notice ok">设置已保存。</div>{% endif %}
+  <div class="settings-grid">
+    <form class="panel form-panel" method="post" action="/app/settings/ai">
+      <div class="form-head"><h2>连接信息</h2><span class="pill {{ 'good' if ai.configured else '' }}">{{ '已配置' if ai.configured else '未配置' }}</span></div>
+      <label class="field"><span>Base URL</span><input name="base_url" value="{{ ai.base_url }}" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+      <label class="field"><span>模型名</span><input name="model" value="{{ ai.model }}" placeholder="gpt-4.1-mini" autocomplete="off"></label>
+      <label class="field"><span>API Key（留空表示保留旧 Key）</span><input type="password" name="api_key" value="" placeholder="{{ ai.key_mask }}" autocomplete="new-password"></label>
+      <div class="form-actions"><button class="btn" type="submit">保存</button><a class="btn ghost" href="/app/settings">返回设置</a></div>
     </form>
-    <form method="post" action="/app/settings/ai/test">
-      <div class="actionline"><button class="btn ghost" type="submit">测试连接</button></div>
-    </form>
-    <form method="post" action="/app/settings/ai/delete-key" onsubmit="return confirm('删除已保存的模型 Key？')">
-      <div class="actionline"><button class="btn danger" type="submit">删除 Key</button></div>
-    </form>
-  </article>
-</section>
+    <aside class="panel help-panel">
+      <span class="eyebrow">连接状态</span><h2>{% if ai.verified %}连接正常{% elif ai.last_test_error %}上次失败{% else %}未测试{% endif %}</h2>
+      <p class="fine">{% if ai.last_test_at %}最近测试：{{ ai.last_test_at }}{% else %}还没有测试过。{% endif %}{% if ai.last_test_error %} · {{ ai.last_test_error }}{% endif %}</p>
+      <form method="post" action="/app/settings/ai/test"><button class="btn ghost" type="submit" {% if not ai.configured %}disabled{% endif %}>测试连接</button></form>
+      <form method="post" action="/app/settings/ai/delete-key"><button class="btn danger" type="submit" {% if not ai.has_key %}disabled{% endif %}>删除本机 Key</button></form>
+      <div class="note-block"><b>安全边界</b><p>Key 加密后保存在本机；页面只显示掩码。模型提取结果不会直接写入正式稿，仍需在导入页核对。</p></div>
+    </aside>
+  </div>
+</main>
 {% endblock %}

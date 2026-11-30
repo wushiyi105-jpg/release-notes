@@ -36,7 +36,8 @@ def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str
         if raw is None or str(raw).strip() == "":
             missing.append(f"{spec.get('label', name)}：模型未提供，待确认")
             continue
-        value = str(raw)[:2000]
+        limit = 20000 if name == "changes" else 2000
+        value = str(raw)[:limit]
         fields[name] = value
         proposals.append({
             "field": name,
@@ -45,6 +46,12 @@ def generate_draft(text: str, client: ModelClient, product_fields: list[dict[str
             "status": "待确认",
             "source": model_label or "模型输出",
         })
+    if "changes" in fields:
+        header = fields["changes"].splitlines()[0] if fields["changes"].splitlines() else ""
+        required = ("change_id", "source_id", "title", "description", "category", "impact", "compat", "url")
+        absent = [name for name in required if name not in header]
+        if absent:
+            missing.append(f"改动 CSV：缺少列 {', '.join(absent)}，请核对或手动补")
     for item in extraction.missing:
         text_item = _missing_text(item)
         if text_item and text_item not in missing:

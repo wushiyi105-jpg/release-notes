@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ status_code }} · {{ title }}{% endblock %}
+{% block body %}
+<main class="shell narrow" id="main">
+  <section class="error-card">
+    <span class="status-code">{{ status_code }}</span>
+    <span class="rule">{{ title }}</span>
+    <h1>{{ title }}</h1>
+    <p class="deck">{{ message }}</p>
+    {% if detail %}<p class="detail">{{ detail }}</p>{% endif %}
+    {% if release %}<p class="fine">当前发版稿：{{ release.version }} · revision {{ release.revision }}。页面没有覆盖任何已保存的数据。</p>{% endif %}
+    <div class="cta-row">
+      {% if release %}<a class="btn" href="/app/releases/{{ release.id }}">回到当前发版稿</a>{% endif %}
+      <a class="btn ghost" href="/app">回到工作台</a>
+      <a class="btn ghost" href="/app/import">重新导入</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

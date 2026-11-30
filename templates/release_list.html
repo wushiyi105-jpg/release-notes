@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}版本档案 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell" id="main">
+  <header class="page-head">
+    <div><span class="rule">按更新时间</span><h1>版本档案</h1><p class="deck">每一版都保留来源、revision 和双份导出。已确认的版本只读，新改动从导入页进入。</p></div>
+    <a class="btn" href="/app/import">导入新版本</a>
+  </header>
+  {% if releases %}
+  <div class="release-list">
+    {% for release in releases %}
+    <a class="release-row" href="/app/releases/{{ release.id }}">
+      <div class="release-row-main">
+        <span class="version">{{ release.version }}</span>
+        <div><h2>{{ release.title }}</h2><p class="fine">{{ release.source_range or '未登记来源区间' }} · 上一版 {{ release.previous_version or '未登记' }}</p></div>
+      </div>
+      <div class="release-row-side">
+        <span class="pill {{ release.status }}">{{ release.status|status }}</span>
+        <span class="fine">{{ release.stats.total }} 条 · 兼容 {{ release.stats.compat }} · 待补 {{ release.stats.needs_review }}</span>
+        <span class="mono">r{{ release.revision }}</span>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">还没有发版稿。<a class="textlink" href="/app/import">导入第一批改动 →</a></div>
+  {% endif %}
+</main>
+{% endblock %}
