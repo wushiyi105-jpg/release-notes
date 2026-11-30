@@ -40,7 +40,11 @@
 - `uv run ruff check .`：All checks passed。
 - `uv run pip-audit`：No known vulnerabilities found。
 - Python 3.10.22 环境：32 passed。
-- 空库 `alembic upgrade head`、`seed --reset`、`doctor`、`summary`、两次 `export` 字节一致和 ZIP 条目断言已本地跑通，CI 会再跑一遍。
+- 空库 `alembic upgrade head`、`seed --reset`、`doctor`、`summary`、两次 `export` 字节一致和 ZIP 条目断言已本地跑通。
+- GitHub Actions push run [46507718522](https://github.com/wushiyi105-jpg/release-notes/actions/runs/46507718522)：Python 3.10 / 3.12、Docker `/health` 均成功。
+- Tag `v0.1.2` run [46508107697](https://github.com/wushiyi105-jpg/release-notes/actions/runs/46508107697)：quality、Docker / health、Release assets 三个 job 全部成功；空库迁移、seed、doctor、summary、双导出断言与容器健康检查在 CI 跑通。
+- GHCR `ghcr.io/wushiyi105-jpg/release-notes:0.1.2` 与 `:latest` 同 digest `sha256:0a6debb68cbd70b9d49911c0175a45fd46dc263d52ff412134269f262f050656`。
+- Release 资产 `release-notes-v0.1.2.zip`：3,273,756 bytes，SHA-256 `40014a135c9e847d96543b96b83162bfdeefe725aed9e5de3ac94390b36e7288`；含 26 张截图、GIF、`pytest.xml`（32 tests, 0 failures）和 `pytest.log`。
 - 1280 / 768 / 390 / 360 页面无横向溢出；390 导出文件表在容器内横滑。
 - 真实 409：旧页面 `r5` 提交，当前已到 `r6`，页面显示「没有覆盖任何已保存的数据」。
 

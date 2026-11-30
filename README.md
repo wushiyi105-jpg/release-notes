@@ -128,6 +128,8 @@ uv run alembic upgrade head
 
 CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + coverage（≥70%）、空库迁移、种子、`doctor`、真实导出断言；tag 时构建 GHCR 镜像并发布 Release 资产（含同提交 JUnit 和证据包）。
 
+已发布 [v0.1.2 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.2)，镜像 `ghcr.io/wushiyi105-jpg/release-notes:0.1.2`（与 `:latest` 同 digest `sha256:0a6debb6…`）。
+
 ## 已知边界
 
 - 本地单机版，无多用户登录、角色权限或签名审计；多人部署前必须补身份与权限层。

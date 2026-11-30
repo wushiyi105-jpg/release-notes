@@ -128,6 +128,8 @@ Current local result: `32 passed`, coverage `80.80%`, mypy `21 source files` cle
 
 CI runs Python 3.10 / 3.12 with locked dependencies, Ruff, mypy, pip-audit, pytest + coverage (≥70%), an empty-database migration, seed, `doctor`, and real export assertions. A tag builds the GHCR image and publishes Release assets including the same-commit JUnit and evidence archive.
 
+Published [v0.1.2 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.2); the image `ghcr.io/wushiyi105-jpg/release-notes:0.1.2` has the same digest as `:latest` (`sha256:0a6debb6…`).
+
 ## Known limits
 
 - Local single-user app. No login, roles, or signed audit trail.
