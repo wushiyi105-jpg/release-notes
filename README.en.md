@@ -45,7 +45,7 @@ uv run python -m release_notes demo --json
 Current `doctor` output:
 
 ```text
-version=0.1.2 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
+version=0.1.3 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
 ```
 
 ## Main flow
@@ -81,7 +81,7 @@ Current sizes and hashes:
 | `changes.csv` | 2015 | `b0cb6e0ce22b300cf78700c17cc3dfe9050ca8eee9cded154ec2155e9cbf0861` |
 | `source-changes.csv` | 3269 | `a78af7e70592bded21d3b52759fca2f16cf7795d8ff8d54f10ff1e1288776ab0` |
 | `manifest.json` | 7418 | `7efa121734c2812793a3c5a3599401fe6e0a30b63a862fb74d981220bb151552` |
-| `release-pack.zip` | 8202 | `d03a8f285a75a7ad378b9b504aa804af98f9d3235ba6ac1a89fcc2dae2b435f4` |
+| `release-pack.zip` | 8200 | `3b90ea94ce68c0cd93280deef290ed42599851fbb7e90fdc13a3492354fecab5` |
 | `SHA256SUMS.txt` | 492 | recomputed on export |
 
 The ZIP contains six entries: `SHA256SUMS.txt`, `changes.csv`, `maintainer-notes.md`, `manifest.json`, `source-changes.csv`, `user-notes.md`. A domain test exports the same state twice and asserts identical bytes.
@@ -128,7 +128,7 @@ Current local result: `32 passed`, coverage `80.80%`, mypy `21 source files` cle
 
 CI runs Python 3.10 / 3.12 with locked dependencies, Ruff, mypy, pip-audit, pytest + coverage (≥70%), an empty-database migration, seed, `doctor`, and real export assertions. A tag builds the GHCR image and publishes Release assets including the same-commit JUnit and evidence archive.
 
-Published [v0.1.2 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.2); the image `ghcr.io/wushiyi105-jpg/release-notes:0.1.2` has the same digest as `:latest` (`sha256:0a6debb6…`).
+Published [v0.1.3 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.3); the image `ghcr.io/wushiyi105-jpg/release-notes:0.1.3` is built from the same tag. This patch only corrects the author contact and version metadata; business logic is unchanged from v0.1.2.
 
 ## Known limits
 
@@ -157,7 +157,7 @@ Real Chromium screenshots from the local app, not mockups:
 
 ## Author
 
-罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
+Luo Zhizhi · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700
 
 ## License
 

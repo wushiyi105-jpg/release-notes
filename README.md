@@ -45,7 +45,7 @@ uv run python -m release_notes demo --json
 `doctor` 当前输出：
 
 ```text
-version=0.1.2 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
+version=0.1.3 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
 ```
 
 ## 一条完整路径
@@ -81,7 +81,7 @@ examples/
 | `changes.csv` | 2015 | `b0cb6e0ce22b300cf78700c17cc3dfe9050ca8eee9cded154ec2155e9cbf0861` |
 | `source-changes.csv` | 3269 | `a78af7e70592bded21d3b52759fca2f16cf7795d8ff8d54f10ff1e1288776ab0` |
 | `manifest.json` | 7418 | `7efa121734c2812793a3c5a3599401fe6e0a30b63a862fb74d981220bb151552` |
-| `release-pack.zip` | 8202 | `d03a8f285a75a7ad378b9b504aa804af98f9d3235ba6ac1a89fcc2dae2b435f4` |
+| `release-pack.zip` | 8200 | `3b90ea94ce68c0cd93280deef290ed42599851fbb7e90fdc13a3492354fecab5` |
 | `SHA256SUMS.txt` | 492 | 由 `export` 现场重算 |
 
 ZIP 内 6 个条目：`SHA256SUMS.txt`、`changes.csv`、`maintainer-notes.md`、`manifest.json`、`source-changes.csv`、`user-notes.md`；同一数据库状态两次导出由 domain 测试验证字节一致。
@@ -128,7 +128,7 @@ uv run alembic upgrade head
 
 CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + coverage（≥70%）、空库迁移、种子、`doctor`、真实导出断言；tag 时构建 GHCR 镜像并发布 Release 资产（含同提交 JUnit 和证据包）。
 
-已发布 [v0.1.2 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.2)，镜像 `ghcr.io/wushiyi105-jpg/release-notes:0.1.2`（与 `:latest` 同 digest `sha256:0a6debb6…`）。
+已发布 [v0.1.3 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.3)，镜像 `ghcr.io/wushiyi105-jpg/release-notes:0.1.3`；本补丁仅修正作者联系方式和版本元数据，业务逻辑与 v0.1.2 相同。
 
 ## 已知边界
 
@@ -157,7 +157,7 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + c
 
 ## 作者
 
-罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
+罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700
 
 ## 许可
 

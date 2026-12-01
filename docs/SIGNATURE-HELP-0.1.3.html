@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>帮助 · Release Notes</title>
+<link rel="stylesheet" href="/static/app.css">
+<style>:root{--bg:#f5f0e6;--surface:#fffdf8;--ink:#1f2a2a;--muted:#5f655f;--line:#d8cbb7;--accent:#9e3b2b;--accent2:#2e6b5e;--radius:6px;--body:system-ui, sans-serif;--display:Georgia, &#39;Times New Roman&#39;, serif}</style>
+</head>
+<body data-layout="split">
+<a class="skip" href="#main">跳到主要内容</a>
+<header class="top">
+  <a class="brand" href="/"><span class="mark">Release Notes</span><span class="kick">改动来源与用户版发版稿</span></a>
+  <nav aria-label="主导航">
+    <a href="/app">工作台</a><a href="/app/releases">版本档案</a><a href="/app/import">导入改动</a><a href="/app/assistant">AI 助手</a><a href="/app/settings">设置</a><a href="/help">帮助</a>
+  </nav>
+</header>
+
+<main class="shell narrow" id="main">
+  <header class="page-head"><div><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1><p class="deck">核心路径只有一条：导入来源 → 核对分类和兼容 → 确认版本 → 导出双版本。</p></div></header>
+
+  <section class="panel prose">
+    <h2>1. 导入</h2>
+    <p>在「导入改动」填版本号、标题和 CSV。一个 <span class="mono">change_id</span> 可以出现多行，系统会把它们合并为一条改动，但保留每个 PR / 提交链接。没有原始说明或兼容说明的改动会显示「待补说明」，并拦住确认。</p>
+    <h2>2. 核对</h2>
+    <p>点开左侧改动卡片，能看到原始说明、来源标题、作者和日期；点「编辑措辞」改用户版说明。保存会推进整版 revision；如果你打开的是旧页面，会返回 409，并明确告诉你没有覆盖任何数据。</p>
+    <h2>3. 确认与导出</h2>
+    <p>发布检查没有阻塞后才能确认。确认后版本只读，但用户版、维护者版、CSV、manifest 和 ZIP 仍可下载。ZIP 内部带固定时间戳，同一数据库状态重复导出字节一致。</p>
+    <h2>4. 旧版记录</h2>
+    <p>v0.1.1 的采购发版说明记录保留在 <a class="textlink" href="/app/records">旧版记录</a>；新工作台不读取旧记录，也不会静默改写它们。</p>
+    <h2 id="project-author">作者</h2>
+    <p>罗之之 · 15071889700。产品为本地单机工具；模型 Key 由使用者自行配置。</p>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Release Notes · v0.1.3 · 本地单机</span>
+  <span>来源与导出留在本机</span>
+  <a href="/help#project-author">作者 罗之之</a>
+</footer>
+
+</body>
+</html>
