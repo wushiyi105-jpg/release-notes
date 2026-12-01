@@ -19,6 +19,9 @@
 - `doctor`：`version=0.1.4 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1`。
 - `summary`：用户可见 10、兼容 3、待补 1、仅维护者 1；BLOCKER `C-07 缺原始说明或兼容说明`。
 - master CI [46706080620](https://github.com/wushiyi105-jpg/release-notes/actions/runs/46706080620)：Python 3.10 / 3.12 均 33/33、0 失败、coverage 81.25%，Docker `/health` 返回 `version=0.1.4`。
+- tag CI [46706908522](https://github.com/wushiyi105-jpg/release-notes/actions/runs/46706908522)：Python 3.10 / 3.12 均 33/33、coverage 81.25%，Docker `/health` `version=0.1.4`，Release 资产 job 成功。
+- Release 资产：`release-notes-v0.1.4.zip` 3,643,946 bytes、60 entries，SHA-256 `da425212e9152e61c28409219c825b12dd6f54b18650d45a13a5fc6798ad7272`；`release-notes-v0.1.4.sha256` 99 bytes。
+- GHCR：`ghcr.io/wushiyi105-jpg/release-notes:0.1.4` digest `sha256:2275bb026d754e7424b9bb1a66a4cd1aa070f405356d85b3fb6ab23fd48fe525`。
 
 ## 继承 v0.1.3
 
