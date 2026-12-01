@@ -157,7 +157,7 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + c
 
 ## 作者
 
-罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700
+Valter Randy · 邮箱 ValterRandy@outlook.com
 
 ## 许可
 
