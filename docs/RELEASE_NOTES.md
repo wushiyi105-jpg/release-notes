@@ -18,6 +18,7 @@
 - 空库 `alembic upgrade head`：`0001→0002`；种子 18，`v0.3.0` draft r4，14 来源/12 改动/3 兼容/1 待补/1 阻塞。
 - `doctor`：`version=0.1.4 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1`。
 - `summary`：用户可见 10、兼容 3、待补 1、仅维护者 1；BLOCKER `C-07 缺原始说明或兼容说明`。
+- master CI [46706080620](https://github.com/wushiyi105-jpg/release-notes/actions/runs/46706080620)：Python 3.10 / 3.12 均 33/33、0 失败、coverage 81.25%，Docker `/health` 返回 `version=0.1.4`。
 
 ## 继承 v0.1.3
 
