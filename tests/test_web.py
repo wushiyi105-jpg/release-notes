@@ -253,8 +253,31 @@ def test_settings_pages_and_404_health():
     assert client.get("/does-not-exist").status_code == 404
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json()["version"] == "0.1.3"
+    assert health.json()["version"] == "0.1.4"
     assert health.json()["changes"] == 12
+
+
+def test_settings_save_banner_and_refresh(tmp_path, monkeypatch):
+    settings = SettingsStore(tmp_path / "settings.json", secret_path=tmp_path / ".key", default_unit="条")
+    monkeypatch.setattr(web, "settings_store", settings)
+    client = _client()
+
+    response = client.post("/app/settings", data={"display_name": "手机发版", "unit": "版"}, follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app/settings?saved=1"
+
+    saved = client.get("/app/settings?saved=1")
+    assert saved.status_code == 200
+    assert 'role="status"' in saved.text
+    assert "设置已保存。" in saved.text
+    assert 'value="手机发版"' in saved.text
+    assert 'value="版"' in saved.text
+
+    refreshed = client.get("/app/settings")
+    assert refreshed.status_code == 200
+    assert "设置已保存。" not in refreshed.text
+    assert 'value="手机发版"' in refreshed.text
+    assert 'value="版"' in refreshed.text
 
 
 def test_ai_draft_can_be_applied_to_import_page(tmp_path, monkeypatch):

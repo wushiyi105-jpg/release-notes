@@ -45,7 +45,7 @@ uv run python -m release_notes demo --json
 `doctor` 当前输出：
 
 ```text
-version=0.1.3 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
+version=0.1.4 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
 ```
 
 ## 一条完整路径
@@ -124,11 +124,11 @@ uv run pytest --cov=release_notes --cov-report=term-missing --cov-fail-under=70
 uv run alembic upgrade head
 ```
 
-本机当前结果：`32 passed`，coverage `80.80%`，mypy `21 source files` 通过，ruff 通过，pip-audit `No known vulnerabilities found`；同一套测试在 Python 3.10.22 也 `32 passed`。
+本机当前结果：`33 passed`，coverage `81.25%`，mypy `21 source files` 通过，ruff 通过，pip-audit `No known vulnerabilities found`；同一套测试在 Python 3.10.22 也 `32 passed`。
 
 CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + coverage（≥70%）、空库迁移、种子、`doctor`、真实导出断言；tag 时构建 GHCR 镜像并发布 Release 资产（含同提交 JUnit 和证据包）。
 
-已发布 [v0.1.3 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.3)，镜像 `ghcr.io/wushiyi105-jpg/release-notes:0.1.3`；本补丁仅修正作者联系方式和版本元数据，业务逻辑与 v0.1.2 相同。
+已发布 [v0.1.4 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.4)，镜像 `ghcr.io/wushiyi105-jpg/release-notes:0.1.4`；本补丁补设置页保存提示、刷新回访与桌面/手机同提交证据，业务逻辑、迁移和导出格式不变。
 
 ## 已知边界
 
@@ -150,14 +150,14 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + c
 
 ![手机导出 390](assets/shots/09-exports-390.png)
 
-- 26 张截图覆盖落地页、工作台、导入、改动编辑、导出、AI 助手、模型设置、版本档案、已确认版本、400、真实 409、404，以及 768/390/360 三种宽度。
+- 31 张截图覆盖落地页、工作台、导入、改动编辑、导出、AI 助手、模型设置、版本档案、已确认版本、400、真实 409、404、设置页保存/刷新，以及 768/390/360 三种宽度。
 - 1280 / 768 / 390 / 360 的页面 `scrollWidth` 均等于 `innerWidth`，页面无横向溢出；导出文件表在 390 下是容器内横滑（表宽 620、容器 324），旁边保留表头。
 - `assets/demo.gif` 是 390×844 的真实浏览器轨迹：落地页 → 工作台 → 展开改动 → 编辑 → 保存 → 导出 → 用户版下载 → 返回工作台，共 8 帧。
 - 指标见 `assets/shots-metrics.json`，清单与 409 说明见 `docs/UI-EVIDENCE.md`。
 
 ## 作者
 
-Valter Randy · 邮箱 ValterRandy@outlook.com
+罗之之 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 15071889700
 
 ## 许可
 

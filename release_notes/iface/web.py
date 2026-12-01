@@ -405,11 +405,15 @@ def me(request: Request):
 
 
 @app.get("/app/settings", response_class=HTMLResponse)
-def settings_page(request: Request):
+def settings_page(request: Request, saved: str = ""):
     return TEMPLATES.TemplateResponse(
         request,
         "settings.html",
-        {"settings": _load_settings(), "ai": settings_store.ai_view()},
+        {
+            "settings": _load_settings(),
+            "ai": settings_store.ai_view(),
+            "notice": "设置已保存。" if saved else "",
+        },
     )
 
 

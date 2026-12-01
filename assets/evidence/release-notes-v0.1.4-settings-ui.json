@@ -1,0 +1,125 @@
+{
+  "browser_version": "158.0.4370.45",
+  "executable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "desktop_submit": {
+    "post_status": 303,
+    "responses": [
+      {
+        "url": "http://127.0.0.1:8152/app/settings",
+        "status": 303
+      },
+      {
+        "url": "http://127.0.0.1:8152/app/settings?saved=1",
+        "status": 200
+      }
+    ],
+    "url": "http://127.0.0.1:8152/app/settings?saved=1"
+  },
+  "mobile_submit": {
+    "post_status": 303,
+    "responses": [
+      {
+        "url": "http://127.0.0.1:8152/app/settings",
+        "status": 303
+      },
+      {
+        "url": "http://127.0.0.1:8152/app/settings?saved=1",
+        "status": 200
+      }
+    ],
+    "url": "http://127.0.0.1:8152/app/settings?saved=1"
+  },
+  "settings_file": {
+    "path": "D:\\agent-portfolio\\_new24\\release-notes\\data\\ui-v014\\settings.json",
+    "display_name": "手机发版",
+    "unit": "版",
+    "schema_version": 2
+  },
+  "captured_at": "2026-12-01T17:37:59+00:00",
+  "base": "http://127.0.0.1:8152",
+  "checks": {
+    "desktop_initial_no_banner": true,
+    "desktop_post_303": true,
+    "desktop_saved_banner": true,
+    "desktop_saved_role_status": true,
+    "desktop_refresh_clears_banner": true,
+    "desktop_refresh_keeps_values": true,
+    "mobile_post_303": true,
+    "mobile_saved_banner": true,
+    "mobile_saved_role_status": true,
+    "mobile_refresh_clears_banner": true,
+    "mobile_refresh_keeps_values": true,
+    "desktop_no_horizontal_overflow": true,
+    "mobile_no_horizontal_overflow": true,
+    "settings_file_matches_mobile": true
+  },
+  "metrics": [
+    {
+      "page": "21-settings-1280-initial.png",
+      "url": "http://127.0.0.1:8152/app/settings",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Release Notes"
+    },
+    {
+      "page": "22-settings-1280-saved.png",
+      "url": "http://127.0.0.1:8152/app/settings?saved=1",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Release Notes"
+    },
+    {
+      "page": "23-settings-1280-refreshed.png",
+      "url": "http://127.0.0.1:8152/app/settings",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Release Notes"
+    },
+    {
+      "page": "24-settings-390-saved.png",
+      "url": "http://127.0.0.1:8152/app/settings?saved=1",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "title": "设置 · Release Notes"
+    },
+    {
+      "page": "25-settings-390-refreshed.png",
+      "url": "http://127.0.0.1:8152/app/settings",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "title": "设置 · Release Notes"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "21-settings-1280-initial.png",
+      "bytes": 46694,
+      "sha256": "271c3feb97e26638e298892c14c6bc815ae7bce49a29187df0654112a4457be7"
+    },
+    {
+      "name": "22-settings-1280-saved.png",
+      "bytes": 48282,
+      "sha256": "2103e5adaba52b59ed6b92f9e878f63a65e14bfb92c5b582d4716abe94b93314"
+    },
+    {
+      "name": "23-settings-1280-refreshed.png",
+      "bytes": 47198,
+      "sha256": "d2cc8257d4f695adfee376796147b43090677e21e590aae1112bbcaf6f74a608"
+    },
+    {
+      "name": "24-settings-390-saved.png",
+      "bytes": 128882,
+      "sha256": "b95584ff517c62d7b8e6f68efca3bc59182ae568ebe50d4e90a0cf943198eeff"
+    },
+    {
+      "name": "25-settings-390-refreshed.png",
+      "bytes": 124658,
+      "sha256": "a18d6b9cc3bf164f2d0b587b7848d6e2924b9973511e82917d85661b0a02f865"
+    }
+  ]
+}

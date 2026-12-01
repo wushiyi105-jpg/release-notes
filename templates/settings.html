@@ -3,6 +3,7 @@
 {% block body %}
 <main class="shell" id="main">
   <header class="page-head"><div><span class="rule">本机</span><h1>设置</h1><p class="deck">显示名和单位只影响页面文案；模型配置单独保存，Key 加密后落盘。</p></div></header>
+  {% if notice %}<div class="notice ok" role="status">{{ notice }}</div>{% endif %}
   <div class="settings-grid">
     <form class="panel form-panel" method="post" action="/app/settings">
       <div class="form-head"><h2>个人显示</h2></div>

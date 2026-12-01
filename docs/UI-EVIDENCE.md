@@ -1,6 +1,6 @@
 # UI 证据
 
-本仓 26 张真实浏览器截图和 1 段 GIF，均由 Playwright 驱动 Chromium、对 `http://127.0.0.1:8765` 的当前种子库截取。不是效果图，也不是设计稿。
+本仓 31 张真实浏览器截图和 1 段 GIF，均由 Playwright 驱动 Chromium/Edge、对当前种子库截取。不是效果图，也不是设计稿。
 
 ## 截图清单
 
@@ -32,6 +32,11 @@
 | `18-mobile-preview-390.png` | 390 视口 | 366×1840 | 用户版预览 | 390 下 `preview-pane` 元素整块截图，含全部 3 条兼容提醒、分组和发布检查 |
 | `19-confirmed-release-360.png` | 360×800 | 360×2738 | 已确认版本 | 360 窄屏只读状态 |
 | `20-landing-proof-1280.png` | 1280×1000 | 1280×1000 | 落地页 | 首屏 proof 区域，与 `01` 区分 |
+| `21-settings-1280-initial.png` | 1280×960 | 1280×960 | 设置 | 初始无保存提示 |
+| `22-settings-1280-saved.png` | 1280×960 | 1280×960 | 设置 | POST 303 后 `role="status"`「设置已保存。」 |
+| `23-settings-1280-refreshed.png` | 1280×960 | 1280×960 | 设置 | 去掉查询串刷新，提示消失，值保留 |
+| `24-settings-390-saved.png` | 390×844 / DPR 2 | 780×1688 | 设置 | 手机保存后提示可见 |
+| `25-settings-390-refreshed.png` | 390×844 / DPR 2 | 780×1688 | 设置 | 手机刷新后提示消失，值保留 |
 
 `17` 是 390 视口截图（不是整页），用于看清展开后的首条改动；`18` 是 `.preview-pane` 元素截图；`20` 是 1280 视口截图；其余为整页截图。
 
@@ -47,6 +52,17 @@
 页面级横向溢出全部为 0。修复前是 `import-1280 +65`、`import-390 +165`、`export-390 +263`；原因是导入页长 CSV 表头没有可断行，导出文件表没有 `.table-wrap`。现在导入页的字段标签和 `.mono` 允许断行，导出表放进 `.table-wrap`。
 
 390 导出页单独测得 `.table-wrap` 宽 324、`scrollWidth` 620，表格在容器内横滑，页面本身仍是 390；1280 导出页的 `.table-wrap` 宽 1182 与表宽一致，不需要横滑。
+
+## 设置页保存与刷新（v0.1.4）
+
+`scripts/capture_settings_v014.py` 使用隔离 DB `data/ui-v014/release-notes.db` 和设置文件 `data/ui-v014/settings.json`，在 `127.0.0.1:8152` 真实启动 uvicorn，再由 Edge headless 操作：
+
+1. 桌面 1280 打开 `/app/settings`，初始无「设置已保存。」。
+2. 填 `夜班发版` / `版`，提交；服务端 303 到 `?saved=1`，页面出现 `role="status"` 提示。
+3. 直接打开 `/app/settings`，提示消失，两个输入值保留。
+4. 手机 390/DPR 2 填 `手机发版` / `版`，保存后提示可见；刷新后提示消失、值保留。
+
+`assets/evidence/release-notes-v0.1.4-settings-ui.json` 的 14 项检查全 true；5 张截图在 `assets/shots/21-25*.png`。桌面和手机页面级 `scrollWidth` 均等于 `innerWidth`。
 
 ## 真实 409
 

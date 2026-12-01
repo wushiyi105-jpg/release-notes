@@ -45,7 +45,7 @@ uv run python -m release_notes demo --json
 Current `doctor` output:
 
 ```text
-version=0.1.3 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
+version=0.1.4 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
 ```
 
 ## Main flow
@@ -124,11 +124,11 @@ uv run pytest --cov=release_notes --cov-report=term-missing --cov-fail-under=70
 uv run alembic upgrade head
 ```
 
-Current local result: `32 passed`, coverage `80.80%`, mypy `21 source files` clean, ruff clean, pip-audit `No known vulnerabilities found`. The same suite also passes on Python 3.10.22 (`32 passed`).
+Current local result: `33 passed`, coverage `81.25%`, mypy `21 source files` clean, ruff clean, pip-audit `No known vulnerabilities found`. The same suite also passes on Python 3.10.22 (`32 passed`).
 
 CI runs Python 3.10 / 3.12 with locked dependencies, Ruff, mypy, pip-audit, pytest + coverage (≥70%), an empty-database migration, seed, `doctor`, and real export assertions. A tag builds the GHCR image and publishes Release assets including the same-commit JUnit and evidence archive.
 
-Published [v0.1.3 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.3); the image `ghcr.io/wushiyi105-jpg/release-notes:0.1.3` is built from the same tag. This patch only corrects the author contact and version metadata; business logic is unchanged from v0.1.2.
+Published [v0.1.4 Release](https://github.com/wushiyi105-jpg/release-notes/releases/tag/v0.1.4); the image `ghcr.io/wushiyi105-jpg/release-notes:0.1.4` is built from the same tag. This patch adds a visible settings-save notice, refresh behavior and desktop/mobile evidence; business logic, migrations and export format are unchanged.
 
 ## Known limits
 
@@ -150,7 +150,7 @@ Real Chromium screenshots from the local app, not mockups:
 
 ![Mobile export 390](assets/shots/09-exports-390.png)
 
-- 26 screenshots cover the landing page, workbench, import, change edit, export, AI assistant, model settings, release list, confirmed release, 400, a real 409, 404, and 768/390/360 widths.
+- 31 screenshots cover the landing page, workbench, import, change edit, export, AI assistant, model settings, release list, confirmed release, 400, a real 409, 404, settings save/refresh, and 768/390/360 widths.
 - At 1280 / 768 / 390 / 360 the page `scrollWidth` equals `innerWidth`; there is no page-level horizontal overflow. The export file table scrolls inside its container at 390 (table 620, container 324) and keeps its header.
 - `assets/demo.gif` is a real 390×844 browser flow: landing → workbench → expand change → edit → save → export → user-note download → workbench, 8 frames.
 - Metrics are in `assets/shots-metrics.json`; the list and 409 notes are in `docs/UI-EVIDENCE.md`.
