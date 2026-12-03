@@ -56,6 +56,9 @@ SETTINGS_PATH = Path(os.getenv("RELEASE_NOTES_SETTINGS", str(ROOT / "data" / "se
 SLUG = PRODUCT.get("slug") or PRODUCT.get("repo") or "release-notes"
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="条")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
+TEMPLATES.env.globals["config_fingerprint"] = (
+    lambda: review_task.config_fingerprint(settings_store.ai_config() or {})
+)
 TEMPLATES.env.globals["p"] = PRODUCT
 TEMPLATES.env.filters["cat"] = category_label
 TEMPLATES.env.filters["impact"] = impact_label
@@ -408,7 +411,7 @@ def review_consent(request: Request, release_id: str):
 
 
 @app.post("/app/releases/{release_id}/ai-review", response_class=HTMLResponse)
-def review_run(request: Request, release_id: str, confirm: str = Form("")):
+def review_run(request: Request, release_id: str, confirm: str = Form(""), config_fingerprint: str = Form("")):
     ai = settings_store.ai_view()
     bundle = store.get_release(release_id)
     if bundle is None:
@@ -418,6 +421,8 @@ def review_run(request: Request, release_id: str, confirm: str = Form("")):
             request, bundle=bundle, ai=ai, error="请先核对发送范围并勾选确认，再发送给模型。"
         )
     config = settings_store.ai_config()
+    if config is None or config_fingerprint != review_task.config_fingerprint(config):
+        return PlainTextResponse("确认页已过期；请重新打开确认页后再发送。", status_code=409)
     if config is None:
         return _review_page(
             request, bundle=bundle, ai=ai, error="尚未保存完整的 Base URL、模型名和 Key。"
@@ -440,6 +445,9 @@ def _drive_task(state: dict[str, Any], rec: dict[str, Any], config: dict[str, st
         review_task.save_task(st, expected)
 
     state = review_task.drive(state, rec, build_model_client(config), config, save)
+    if state["status"] == "done" and not state.get("review_id"):
+        _save_completed_review(state)
+        return state
     expected = int(state["version"])
     state["version"] = expected + 1
     review_task.save_task(state, expected)
@@ -450,6 +458,7 @@ def _save_completed_review(state: dict[str, Any]) -> str:
     if state.get("review_id"):
         return str(state["review_id"])
     review = dict(state.get("result") or {})
+    review["review_id"] = f"review-{state['task_id']}"
     review_id = store.save_review(review)
     expected = int(state["version"])
     state["version"] = expected + 1
@@ -517,6 +526,12 @@ def review_task_reconfirm(task_id: str):
 
 @app.post("/app/review-tasks/{task_id}/resume")
 def review_task_resume(task_id: str):
+    state = review_task.get_task(task_id)
+    if state is not None:
+        try:
+            review_task.resume_task(state)
+        except review_task.TaskConflict:
+            pass
     return review_task_advance(task_id)
 
 

@@ -571,6 +571,8 @@ class SqlStore:
         result["revision"] = 1
         fields = {"source_release_id": result.get("source_release_id", "")}
         with WriteSessionLocal.begin() as db:
+            if db.get(Record, review_id) is not None:
+                return review_id
             db.add(Record(id=review_id, kind="release-review", status="ok", fields=fields, result=result))
         return review_id
 

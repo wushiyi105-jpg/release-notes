@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -298,7 +298,16 @@ def _normalize_citations(
 
 
 SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
-AFFIRMATIVE_PHRASES = ("可以确认", "可直接确认", "可以发版", "可以直接发版", "无阻断", "没有阻断", "没有问题")
+AFFIRMATIVE_PHRASES = (
+    "可以确认",
+    "可直接确认",
+    "可以直接确认发版",
+    "可以发版",
+    "可以直接发版",
+    "无阻断",
+    "没有阻断",
+    "没有问题",
+)
 
 
 def _claims_ready(text: str) -> bool:
@@ -379,7 +388,9 @@ def _parse_explanation(
     summary = explanation.summary
     summary_conflict = bool(stats["blockers"] or not stats["can_confirm"]) and _claims_ready(summary)
     if summary_conflict:
-        summary = f"【与领域状态冲突，未采信】{summary}（领域层：阻断 {stats['blockers']}、待复核 {stats['needs_review']}）"
+        summary = (
+            f"【与领域状态冲突，未采信】{summary}（领域层：阻断 {stats['blockers']}、待复核 {stats['needs_review']}）"
+        )
     return {
         "summary": summary,
         "model_summary": explanation.summary,
@@ -414,8 +425,7 @@ def _parse_memo(
     pending_notice = ""
     if stats["blockers"] or stats["needs_review"]:
         pending_notice = (
-            f"待核实：{stats['blockers']} 个阻断、{stats['needs_review']} 个待复核；"
-            f"未处理前不要确认本次发版。"
+            f"待核实：{stats['blockers']} 个阻断、{stats['needs_review']} 个待复核；未处理前不要确认本次发版。"
         )
         if pending_notice not in body:
             body = (body[: MAX_TEXT - len(pending_notice) - 2].rstrip() + "\n\n" + pending_notice).strip()
@@ -434,9 +444,13 @@ def _parse_memo(
     }
 
 
-def run_review(bundle: dict[str, Any], client: ModelClient, model_label: str = "") -> dict[str, Any]:
+def run_review(
+    bundle: dict[str, Any], client: ModelClient, model_label: str = "", tool_executor: Callable[..., Any] | None = None
+) -> dict[str, Any]:
+    tool_call = tool_executor or execute_tool
+
     context = build_context(bundle)
-    first = execute_tool("release_context", {}, context)
+    first = tool_call("release_context", {}, context)
     history: list[dict[str, Any]] = [
         {
             "step": 1,
@@ -486,7 +500,7 @@ def run_review(bundle: dict[str, Any], client: ModelClient, model_label: str = "
             )
             break
         try:
-            tool_result = execute_tool(decision.action, decision.args, context)
+            tool_result = tool_call(decision.action, decision.args, context)
         except ReviewError as exc:
             stop_reason = "tool_error"
             history.append(
@@ -544,21 +558,37 @@ def run_review(bundle: dict[str, Any], client: ModelClient, model_label: str = "
             "needs_review": stats["needs_review"],
             "compat": stats["compat"],
             "conflict": bool(
-                memo.get("memo_conflict")
-                or judgment.get("rationale_conflict")
-                or explanation.get("summary_conflict")
+                memo.get("memo_conflict") or judgment.get("rationale_conflict") or explanation.get("summary_conflict")
             ),
-            "status": (
-                "conflict" if (memo.get("memo_conflict") or judgment.get("rationale_conflict") or explanation.get("summary_conflict"))
-                else ("blocked" if (stats["blockers"] or stats["needs_review"] or not stats["can_confirm"]) else "ready")
-            ),
+            "status": _decision_status(stats, memo, judgment, explanation),
         },
         "tool_trace": history,
         "stop_reason": stop_reason,
         "severity_label": severity_label,
         "counts": stats,
-        "summary": f"{severity_label} · {judgment['rationale'][:80]}",
+        "summary": _decision_summary(stats, memo, judgment, explanation),
     }
+
+
+def _decision_status(
+    stats: dict[str, Any], memo: dict[str, Any], judgment: dict[str, Any], explanation: dict[str, Any]
+) -> str:
+    if memo.get("memo_conflict") or judgment.get("rationale_conflict") or explanation.get("summary_conflict"):
+        return "conflict"
+    if stats["blockers"] or stats["needs_review"] or not stats["can_confirm"]:
+        return "blocked"
+    return "ready"
+
+
+def _decision_summary(
+    stats: dict[str, Any], memo: dict[str, Any], judgment: dict[str, Any], explanation: dict[str, Any]
+) -> str:
+    status = _decision_status(stats, memo, judgment, explanation)
+    if status == "conflict":
+        return "判断冲突：模型文案与可核对的放行条件不一致，需人工复核"
+    if status == "blocked":
+        return f"不可确认发版：阻断 {stats['blockers']} 项、待复核 {stats['needs_review']} 项"
+    return "可以确认发版：阻断 0 项、待复核 0 项"
 
 
 def review_markdown(review: dict[str, Any]) -> str:
@@ -566,14 +596,27 @@ def review_markdown(review: dict[str, Any]) -> str:
     memo = result.get("memo") or {}
     judgment = result.get("judgment") or {}
     explanation = result.get("explanation") or {}
+    decision = result.get("decision") or {}
+    decision_status = decision.get("status") or ("ready" if decision.get("can_confirm") else "blocked")
+    decision_text = {
+        "ready": "可以确认发版",
+        "blocked": "不可确认发版",
+        "conflict": "判断冲突，需人工复核",
+    }.get(decision_status, decision_status)
     lines = [
         f"# {memo.get('title', '发版复核备忘录')}",
         "",
         f"- 发版稿：{result.get('source_release_id', '')}",
-        f"- 判断：{result.get('severity_label', '')}",
         f"- 稿件状态：{result.get('status', '')}",
         "",
-        "## 判断",
+        "## 系统放行状态",
+        "",
+        f"- 结论：{decision_text}",
+        f"- 阻断：{decision.get('blockers', 0)} 项 · 待复核：{decision.get('needs_review', 0)} 项",
+        "",
+        "## 未核对的模型草稿（只供人工参考，不作为放行依据）",
+        "",
+        f"- 模型自评风险：{result.get('severity_label', '')}",
         "",
         str(judgment.get("rationale", "")),
         "",
@@ -594,7 +637,7 @@ def review_markdown(review: dict[str, Any]) -> str:
             f"| {step.get('step', '')} | `{step.get('tool', '')}` | "
             f"{str(step.get('summary', '')).replace('|', '/')} | {str(step.get('error', '') or '').replace('|', '/')} |"
         )
-    lines += ["", "## 发版复核备忘录", "", str(memo.get("body", "")), ""]
+    lines += ["", "## 未核对的模型备忘录草稿", "", str(memo.get("body", "")), ""]
     if memo.get("edited_at"):
         lines.append(f"最后编辑：{memo['edited_at']}")
     return "\n".join(lines).rstrip() + "\n"

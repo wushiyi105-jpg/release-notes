@@ -10,6 +10,11 @@ from release_notes.iface import web
 from release_notes.iface.settings_store import SettingsStore
 
 
+def _fp() -> str:
+    from release_notes.iface import web
+    return web.review_task.config_fingerprint(web.settings_store.ai_config() or {})
+
+
 class FakeReviewModel:
     """按上下文驱动规划；不触网，返回符合约定的判断/解释/备忘录。"""
 
@@ -146,7 +151,7 @@ def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch)
     assert consent.status_code == 200
     assert "开始 AI 复核" in consent.text
 
-    launched = client.post(f"/app/releases/{release_id}/ai-review", data={"confirm": "yes"})
+    launched = client.post(f"/app/releases/{release_id}/ai-review", data={"confirm": "yes", "config_fingerprint": _fp()})
     assert launched.status_code == 303, launched.text
     review_id = launched.headers["location"].rsplit("/", 1)[-1]
 
@@ -179,17 +184,17 @@ class ContradictingModel(FakeReviewModel):
     def judge_trace(self, context, history):
         payload = super().judge_trace(context, history)
         payload["severity"] = "low"
-        payload["rationale"] = "没有阻断，可以直接确认发版。"
+        payload["rationale"] = "可以直接确认发版。"
         return payload
 
     def explain_trace(self, context, history, judgment):
         payload = super().explain_trace(context, history, judgment)
-        payload["summary"] = "没有阻断，可以直接确认发版。"
+        payload["summary"] = "可以直接确认发版。"
         return payload
 
     def generate_memo(self, context, history, judgment, explanation):
         payload = super().generate_memo(context, history, judgment, explanation)
-        payload["body"] = "本次没有阻断，可以直接确认发版。"
+        payload["body"] = "可以直接确认发版。"
         return payload
 
 
