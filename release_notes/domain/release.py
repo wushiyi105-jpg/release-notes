@@ -413,7 +413,7 @@ def manifest(release: dict[str, Any], changes: list[dict[str, Any]], product: st
     stats = release_stats(release, changes)
     payload = {
         "product": product,
-        "product_version": release.get("product_version", "0.1.3"),
+        "product_version": release.get("product_version", "0.1.5"),
         "release": {
             "id": release.get("id"),
             "version": release.get("version"),

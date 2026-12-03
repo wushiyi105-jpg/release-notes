@@ -1,5 +1,11 @@
 # 变更记录
 
+## 0.1.5 · 2026-12-03
+
+- 新增 AI 发版稿复核台：规划（`release_context`/`pending_changes`/`change_context`/`release_basis`，最多 5 步，重复动作/工具失败/非法动作受控）、判断（pydantic 校验 + 领域风险下限 + 引用白名单）、解释（领域事实首条插入，模型不改数字）、生成（可编辑备忘录 + `revision` 乐观锁 + 409 回填 + Markdown 导出）。
+- 复核目标为当前发版稿；记录复用旧 `records` 表（kind=`release-review`），新增 `ReviewConflict` 与复核存取方法；本地桩与采集脚本在 `scripts/`，证据在 `assets/evidence/release-notes-v0.1.5-*`。
+- 版本元数据同步到 `0.1.5`；业务校验、数据库迁移、种子和导出格式未变。
+
 ## 0.1.4 · 2026-12-02
 
 - 设置页 `POST /app/settings` 303 到 `/app/settings?saved=1`，GET 渲染 `role="status"` 的「设置已保存。」；去掉查询串刷新后提示消失，显示名与单位保留。

@@ -185,6 +185,14 @@ class ReleaseBlocked(StoreError):
         self.blockers = blockers
 
 
+class ReviewConflict(StoreError):
+    """复核备忘录保存时乐观锁冲突；current 为库内当前 revision。"""
+
+    def __init__(self, current: int) -> None:
+        super().__init__("这份复核记录已被更新；请核对后再保存。")
+        self.current = current
+
+
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 engine = create_engine(f"sqlite:///{DB_PATH.as_posix()}", future=True, connect_args={"timeout": 30})
 write_engine = create_engine(f"sqlite:///{DB_PATH.as_posix()}", future=True, connect_args={"timeout": 30})
@@ -555,6 +563,56 @@ class SqlStore:
                 }
                 for row in rows
             ]
+
+    # AI 复核台：复核记录持久化（kind=release-review）。
+    def save_review(self, result: dict[str, Any]) -> str:
+        review_id = result.get("review_id") or f"RV-{uuid4().hex[:8].upper()}"
+        result["review_id"] = review_id
+        result["revision"] = 1
+        fields = {"source_release_id": result.get("source_release_id", "")}
+        with WriteSessionLocal.begin() as db:
+            db.add(Record(id=review_id, kind="release-review", status="ok", fields=fields, result=result))
+        return review_id
+
+    def get_review(self, review_id: str) -> dict[str, Any] | None:
+        with SessionLocal() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "release-review":
+                return None
+            result = dict(row.result or {})
+            result["revision"] = int(result.get("revision", 1))
+            return {
+                "id": row.id,
+                "fields": row.fields,
+                "result": result,
+                "revision": result["revision"],
+                "created_at": format_time(row.created_at),
+                "updated_at": format_time(row.updated_at),
+            }
+
+    def update_review(
+        self,
+        review_id: str,
+        expected_revision: int,
+        memo_body: str,
+        edited_at: str,
+    ) -> dict[str, Any]:
+        with WriteSessionLocal.begin() as db:
+            row = db.get(Record, review_id)
+            if row is None or row.kind != "release-review":
+                raise NotFound(f"复核记录 {review_id} 不存在")
+            result = dict(row.result or {})
+            current = int(result.get("revision", 1))
+            if int(expected_revision) != current:
+                raise ReviewConflict(current)
+            memo = dict(result.get("memo") or {})
+            memo["body"] = memo_body
+            memo["edited_at"] = edited_at
+            result["memo"] = memo
+            result["revision"] = current + 1
+            row.result = result
+            row.updated_at = utc_now()
+            return {"id": row.id, "result": result, "revision": result["revision"]}
 
 
 store = SqlStore()

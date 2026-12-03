@@ -19,6 +19,7 @@
     <div class="release-actions">
       <a class="btn ghost mobile-only" href="#preview">看预览</a>
       <a class="btn ghost" href="/app/releases/{{ release.id }}/export">导出双版本</a>
+      <a class="btn ghost" href="/app/releases/{{ release.id }}/ai-review">AI 复核</a>
       {% if release.status == 'draft' %}
       <form method="post" action="/app/releases/{{ release.id }}/confirm">
         <input type="hidden" name="base_revision" value="{{ release.revision }}">

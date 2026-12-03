@@ -1,6 +1,6 @@
 [project]
 name = "release-notes"
-version = "0.1.4"
+version = "0.1.5"
 description = "发版说明工作台：把提交和 PR 清单整理成可追溯的用户版与维护者版说明。"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -27,6 +27,7 @@ dev = [
   "ruff>=0.6,<1",
   "mypy>=1.10,<2",
   "pip-audit>=2.7,<3",
+  "playwright>=1.45,<2",
 ]
 
 [build-system]
