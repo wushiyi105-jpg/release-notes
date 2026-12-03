@@ -298,6 +298,11 @@ def _normalize_citations(
 
 
 SEVERITY_RANK = {"none": 0, "low": 1, "medium": 2, "high": 3}
+AFFIRMATIVE_PHRASES = ("可以确认", "可直接确认", "可以发版", "可以直接发版", "无阻断", "没有阻断", "没有问题")
+
+
+def _claims_ready(text: str) -> bool:
+    return any(phrase in text for phrase in AFFIRMATIVE_PHRASES)
 
 
 def _floor_severity(stats: dict[str, Any]) -> str:
@@ -331,10 +336,19 @@ def _parse_judgment(
             uncertainties.append(note)
     if not any("隐私" in item or "宣传口径" in item or "口头改动" in item for item in uncertainties):
         uncertainties.append(LIMITS)
+    rationale = judgment.rationale
+    rationale_conflict = bool(stats["blockers"] or not stats["can_confirm"]) and _claims_ready(rationale)
+    if rationale_conflict:
+        rationale = (
+            f"【与领域状态冲突，未采信】模型理由称可以确认，但领域层有 {stats['blockers']} 个阻断、"
+            f"{stats['needs_review']} 个待复核；需修订后再确认。模型原文：{judgment.rationale[:600]}"
+        )
     return {
         "severity": severity,
         "categories": [str(item)[:60] for item in judgment.categories],
-        "rationale": judgment.rationale,
+        "rationale": rationale,
+        "model_rationale": judgment.rationale,
+        "rationale_conflict": rationale_conflict,
         "citations": citations,
         "uncertainties": uncertainties,
     }
@@ -362,8 +376,14 @@ def _parse_explanation(
         uncertainty = (uncertainty + "；" if uncertainty else "") + f"来源未定位：{', '.join(dropped)}"
     if not uncertainty:
         uncertainty = LIMITS
+    summary = explanation.summary
+    summary_conflict = bool(stats["blockers"] or not stats["can_confirm"]) and _claims_ready(summary)
+    if summary_conflict:
+        summary = f"【与领域状态冲突，未采信】{summary}（领域层：阻断 {stats['blockers']}、待复核 {stats['needs_review']}）"
     return {
-        "summary": explanation.summary,
+        "summary": summary,
+        "model_summary": explanation.summary,
+        "summary_conflict": summary_conflict,
         "points": points,
         "citations": citations,
         "uncertainty": uncertainty,
@@ -384,6 +404,13 @@ def _parse_memo(
     if not body:
         raise ReviewError("模型没有生成可保存的发版复核备忘录")
     stats = context["stats"]
+    memo_conflict = bool(stats["blockers"] or not stats["can_confirm"]) and _claims_ready(body)
+    if memo_conflict:
+        banner = (
+            f"【处置状态：不可确认】领域层有 {stats['blockers']} 个阻断、{stats['needs_review']} 个待复核，"
+            "模型正文却称可以确认；该结论未采信，请修订后再提交。\n\n模型原文（仅存档）：\n"
+        )
+        body = (banner + body)[:MAX_TEXT]
     pending_notice = ""
     if stats["blockers"] or stats["needs_review"]:
         pending_notice = (
@@ -398,6 +425,7 @@ def _parse_memo(
     return {
         "title": memo.title,
         "body": body,
+        "memo_conflict": memo_conflict,
         "citations": citations,
         "dropped_sources": dropped,
         "pending_notice": pending_notice,
@@ -510,6 +538,21 @@ def run_review(bundle: dict[str, Any], client: ModelClient, model_label: str = "
         "judgment": judgment,
         "explanation": explanation,
         "memo": memo,
+        "decision": {
+            "can_confirm": bool(stats["can_confirm"]) and stats["blockers"] == 0 and stats["needs_review"] == 0,
+            "blockers": stats["blockers"],
+            "needs_review": stats["needs_review"],
+            "compat": stats["compat"],
+            "conflict": bool(
+                memo.get("memo_conflict")
+                or judgment.get("rationale_conflict")
+                or explanation.get("summary_conflict")
+            ),
+            "status": (
+                "conflict" if (memo.get("memo_conflict") or judgment.get("rationale_conflict") or explanation.get("summary_conflict"))
+                else ("blocked" if (stats["blockers"] or stats["needs_review"] or not stats["can_confirm"]) else "ready")
+            ),
+        },
         "tool_trace": history,
         "stop_reason": stop_reason,
         "severity_label": severity_label,

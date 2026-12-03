@@ -165,3 +165,33 @@ def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch)
     assert "发版复核备忘录" in markdown.text
     assert "恢复后重新保存的正文。" in markdown.text
     assert release_id in markdown.text
+
+class ContradictingModel(FakeReviewModel):
+    def judge_trace(self, context, history):
+        payload = super().judge_trace(context, history)
+        payload["severity"] = "low"
+        payload["rationale"] = "没有阻断，可以直接确认发版。"
+        return payload
+
+    def explain_trace(self, context, history, judgment):
+        payload = super().explain_trace(context, history, judgment)
+        payload["summary"] = "没有阻断，可以直接确认发版。"
+        return payload
+
+    def generate_memo(self, context, history, judgment, explanation):
+        payload = super().generate_memo(context, history, judgment, explanation)
+        payload["body"] = "本次没有阻断，可以直接确认发版。"
+        return payload
+
+
+def test_blockers_override_affirmative_model_text():
+    bundle = db.store.get_release(_release_id())
+    result = run_review(bundle, ContradictingModel(), "fake-model")
+    assert result["counts"]["blockers"] > 0
+    assert result["decision"]["can_confirm"] is False
+    assert result["decision"]["status"] == "conflict"
+    assert result["judgment"]["rationale_conflict"] is True
+    assert result["explanation"]["summary_conflict"] is True
+    assert result["memo"]["memo_conflict"] is True
+    assert "不可确认" in result["memo"]["body"]
+    assert "模型原文" in result["memo"]["body"]

@@ -35,6 +35,7 @@
     <article class="card">
       <div class="cardhead"><h2>复核前确认</h2><span class="pill {{ 'ok' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
       <p>本次会发送：发版稿版本/标题/状态/修订号、改动分类/影响/兼容/来源、整体统计和工具返回。</p>
+<p class="fine">本次请求目的地：<code>{{ ai.base_url or '未配置' }}</code> · 模型：<code>{{ ai.model or '未配置' }}</code>。只有勾选并提交后才会发出请求。</p>
       <p class="muted">不发送模型 Key、设置、原始表单和已确认版本的私有备注。模型供应商由你在模型设置里填写。</p>
       <form method="post" action="/app/releases/{{ bundle.id }}/ai-review">
         <label class="checkline"><input type="checkbox" name="confirm" value="yes" required> 我已核对发送范围，同意让模型读取这些业务字段</label>
@@ -58,6 +59,7 @@
   </section>
   {% else %}
   <section class="review-summary">
+{% if review.result.decision %}<div class="notice {{ 'bad' if not review.result.decision.can_confirm else 'ok' }}"><b>处置状态：{{ '不可确认' if not review.result.decision.can_confirm else '可确认' }}</b> · 阻断 {{ review.result.decision.blockers }} · 待复核 {{ review.result.decision.needs_review }}{% if review.result.decision.conflict %} · <b>模型文案与领域状态冲突，已标记且未采信</b>{% endif %}</div>{% endif %}
     <div class="metric {{ 'bad' if review.result.judgment.severity in ['high','medium'] else 'good' }}"><span>风险</span><b>{{ review.result.severity_label }}</b></div>
     <div class="metric"><span>问题类型</span><b>{{ review.result.judgment.categories|join('、') or '无' }}</b></div>
     <div class="metric"><span>阻断 / 待复核</span><b>{{ review.result.counts.blockers }} / {{ review.result.counts.needs_review }}</b></div>
@@ -125,3 +127,4 @@
   {% endif %}
 </main>
 {% endblock %}
+
