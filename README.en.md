@@ -45,7 +45,7 @@ uv run python -m release_notes demo --json
 Current `doctor` output:
 
 ```text
-version=0.1.4 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
+version=0.1.5 status=ok release=v0.3.0 changes=12 sources=14 compat=3 needs_review=1 blockers=1
 ```
 
 ## Main flow

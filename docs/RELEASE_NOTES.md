@@ -1,4 +1,17 @@
-# Release Notes v0.1.4
+# Release Notes v0.1.5
+
+在发版说明工作台上新增 AI 复核台：规划（受限只读工具、最多 5 步）、判断（pydantic 校验 + 领域风险下限 + 引用白名单）、解释（领域事实作为首条解释点，模型不改数字）、生成（可编辑备忘录 + revision 乐观锁 + 409 回填 + Markdown 导出）。业务规则、种子、迁移和导出格式不变。
+
+## 本次升级
+
+- 复核上下文只发公开业务字段；四工具 `release_context`/`pending_changes`/`change_context`/`release_basis`，首步自动跑上下文工具，处理重复动作、工具失败与非法动作。
+- 风险下限：阻断原因非空至少 high，存在兼容提醒至少 medium，其余 none/low；引用限定 `summary`/`metric:<label>`/`change:<key>.<field>`/`tool:<n>`。
+- 复核记录复用旧 `records` 表（kind=`release-review`），`revision` 乐观锁；冲突 409 保留输入并回填当前版本。
+- 新增复核页与四阶段提示词、本地桩、Playwright 采集脚本与 `test_ai_review.py`。
+- master CI run `47000427281`：Python 3.10/3.12 均 37 passed、coverage 80.09%；Docker `/health` 200、`version=0.1.5`。
+- tag/Release/证据 ZIP 并入最终批量交付，本轮不打 tag。
+
+## 继承 v0.1.4
 
 在 v0.1.3 的发版说明工作台上，补设置页保存提示、刷新回访与桌面/手机同提交证据；业务规则、种子、迁移和导出格式不变。
 
