@@ -253,7 +253,7 @@ def test_settings_pages_and_404_health():
     assert client.get("/does-not-exist").status_code == 404
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json()["version"] == "0.1.12"
+    assert health.json()["version"] == "0.1.13"
     assert health.json()["changes"] == 12
 
 
