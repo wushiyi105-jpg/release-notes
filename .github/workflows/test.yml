@@ -102,7 +102,7 @@ jobs:
 
           base = Path("ci-export")
           manifest = json.loads((base / "manifest.json").read_text(encoding="utf-8"))
-          assert manifest["product_version"] == "0.1.13", manifest
+          assert manifest["product_version"] == "0.1.14", manifest
           assert manifest["release"]["version"] == "v0.3.0", manifest["release"]
           assert manifest["release"]["status"] == "draft", manifest["release"]
           assert manifest["counts"] == {
@@ -198,7 +198,7 @@ jobs:
 
           data = json.loads(Path("health.json").read_text())
           assert data["status"] == "ok", data
-          assert data["version"] == "0.1.13", data
+          assert data["version"] == "0.1.14", data
           assert data["release"] == "v0.3.0", data
           assert data["changes"] == 12, data
           assert data["needs_review"] == 1, data
