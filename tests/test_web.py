@@ -253,7 +253,7 @@ def test_settings_pages_and_404_health():
     assert client.get("/does-not-exist").status_code == 404
     health = client.get("/health")
     assert health.status_code == 200
-    assert health.json()["version"] == "0.1.5"
+    assert health.json()["version"] == "0.1.6"
     assert health.json()["changes"] == 12
 
 
@@ -302,3 +302,4 @@ def test_ai_draft_can_be_applied_to_import_page(tmp_path, monkeypatch):
     assert filled.status_code == 200
     assert "v0.3.0" in filled.text
     assert "C-01" in filled.text
+
