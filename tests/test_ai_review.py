@@ -112,9 +112,17 @@ def test_clean_synthetic_bundle_stays_none():
         "source_range": "",
         "changes": [],
         "stats": {
-            "total": 0, "source_count": 0, "merged_count": 0, "included": 0, "visible": 0,
-            "compat": 0, "needs_review": 0, "internal": 0, "blockers": 0,
-            "can_confirm": True, "readonly": False,
+            "total": 0,
+            "source_count": 0,
+            "merged_count": 0,
+            "included": 0,
+            "visible": 0,
+            "compat": 0,
+            "needs_review": 0,
+            "internal": 0,
+            "blockers": 0,
+            "can_confirm": True,
+            "readonly": False,
         },
     }
     result = run_review(clean_bundle, FakeReviewModel(), "fake-model")
@@ -166,6 +174,7 @@ def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch)
     assert "恢复后重新保存的正文。" in markdown.text
     assert release_id in markdown.text
 
+
 class ContradictingModel(FakeReviewModel):
     def judge_trace(self, context, history):
         payload = super().judge_trace(context, history)
@@ -195,3 +204,61 @@ def test_blockers_override_affirmative_model_text():
     assert result["memo"]["memo_conflict"] is True
     assert "不可确认" in result["memo"]["body"]
     assert "模型原文" in result["memo"]["body"]
+
+
+class FeedbackModel(FakeReviewModel):
+    """同一份发版稿里按上一步工具的真实返回值改选动作。"""
+
+    def plan_trace(self, context, history):
+        last = history[-1]
+        if last["tool"] == "release_context":
+            return {"action": "pending_changes", "args": {}, "reason": "先读待复核改动"}
+        if last["tool"] == "pending_changes":
+            if last.get("error"):
+                return {"action": "finish", "args": {}, "reason": "待复核清单读取失败，停止并请人工确认"}
+            pending = last.get("result", {}).get("pending") or []
+            if pending:
+                return {
+                    "action": "change_context",
+                    "args": {"change_key": pending[0]["change_key"]},
+                    "reason": "读到待复核改动，核对第一条",
+                }
+            return {"action": "release_basis", "args": {}, "reason": "工具返回无待复核，改看确认依据"}
+        if last["tool"] == "release_basis":
+            return {"action": "finish", "args": {}, "reason": "资料足够"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    import release_notes.app.ai_review as review_mod
+
+    bundle = db.store.get_release(_release_id())
+    real = review_mod.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(name, args, context):
+        if name == "pending_changes":
+            if mode["value"] == "error":
+                raise review_mod.ReviewError("待复核清单暂时不可读")
+            if mode["value"] == "clean":
+                return {"pending": [], "count": 0, "summary": "没有待复核改动。"}
+        return real(name, args, context)
+
+    monkeypatch.setattr(review_mod, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = run_review(bundle, model, "fake-model")
+    assert dirty["tool_trace"][1]["tool"] == "pending_changes"
+    assert dirty["tool_trace"][2]["tool"] == "change_context"
+    assert dirty["tool_trace"][2]["args"]["change_key"] == dirty["tool_trace"][1]["result"]["pending"][0]["change_key"]
+
+    mode["value"] = "clean"
+    clean = run_review(bundle, model, "fake-model")
+    assert clean["tool_trace"][1]["result"]["count"] == 0
+    assert clean["tool_trace"][2]["tool"] == "release_basis"
+
+    mode["value"] = "error"
+    failed = run_review(bundle, model, "fake-model")
+    assert "不可读" in failed["tool_trace"][1]["error"]
+    assert failed["tool_trace"][2]["tool"] == "finish"
+    assert "读取失败" in failed["tool_trace"][2]["summary"]
