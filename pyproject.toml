@@ -1,6 +1,6 @@
 [project]
 name = "release-notes"
-version = "0.1.8"
+version = "0.1.9"
 description = "发版说明工作台：把提交和 PR 清单整理成可追溯的用户版与维护者版说明。"
 readme = "README.md"
 requires-python = ">=3.10"
